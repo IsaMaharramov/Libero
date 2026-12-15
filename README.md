@@ -81,13 +81,13 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 
 | Path | Contents |
 | --- | --- |
-| `src/core` | Eye measurement, calibration, wink counting, the commands they make and settings. No camera or UI; covered by unit tests. |
+| `src/core` | Eye measurement, calibration, wink counting, the commands they make, where to look for the face and settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
 | `src/platform` | Windows mouse input, file paths, windows and the version resource |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
-| `.github` | CI workflow and Dependabot settings |
+| `.github` | CI workflow, Dependabot settings, issue forms and the pull request template |
 
 ## Limitations
 
@@ -96,6 +96,10 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 - Looking far down narrows the eyes and can count as closing them.
 - Two natural blinks in a row can now and then scroll down. If that happens often, set `count_blinks: false` so only winks with one eye count, or raise the counts in `settings.yml`, for example to 3, 4 and 5.
 - The landmark model has no license of its own and was trained on research-only data, so do not use it commercially. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and format a change.
 
 ## License
 

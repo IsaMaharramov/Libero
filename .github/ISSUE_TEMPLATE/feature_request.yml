@@ -1,0 +1,21 @@
+name: Feature request
+description: A new command, setting or other change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The task, and who it is for. Knowing which movements are easy or hard for that person helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you picture it working, if you have an idea.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do now
+      description: How you manage today, for example with other software or a helper.

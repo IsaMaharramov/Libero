@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work the way the README describes
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you run. It is also under Properties > Details of liberoscroller.exe.
+      placeholder: "3.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: input
+    id: camera
+    attributes:
+      label: Camera
+      placeholder: Built-in laptop camera
+  - type: textarea
+    id: conditions
+    attributes:
+      label: Light and position
+      description: Where the light comes from, whether you wear glasses and how far you sit from the camera.
+  - type: textarea
+    id: settings
+    attributes:
+      label: Changed settings
+      description: The lines of settings.yml you changed, if any.
+      render: yaml
