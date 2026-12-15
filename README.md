@@ -18,7 +18,7 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 
 A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. If you can wink and natural blinks still run commands now and then, set `count_blinks: false` in `settings.yml`: then only winks with one eye count. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
 
-The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed. Press Esc or close the window to quit.
+The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed. When it cannot find your face, it says what may help, such as turning on a light. Press Esc or close the window to quit.
 
 The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
 
