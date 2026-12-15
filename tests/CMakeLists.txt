@@ -4,6 +4,7 @@ add_executable(libero_tests
     controller_test.cpp
     eye_aspect_ratio_test.cpp
     eye_state_test.cpp
+    face_search_test.cpp
     frame_rate_test.cpp
     settings_test.cpp
     wink_counter_test.cpp

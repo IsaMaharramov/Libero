@@ -4,8 +4,6 @@
 #include <opencv2/imgproc.hpp>
 
 #include <algorithm>
-#include <chrono>
-#include <cstdlib>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -19,22 +17,6 @@ namespace
 constexpr double kDetectionWidth = 320.0;
 constexpr double kMinFaceHeight = 0.2; // share of the frame height
 
-// A face moves and changes size little from one frame to the next, so it is first
-// looked for around its last position at about its last size. That skips most of
-// the detector's work. Only when it is not found there is the whole frame searched.
-constexpr double kSearchMargin = 0.5; // share of the face size, on each side
-constexpr double kSizeChange = 1.3;   // largest growth or shrinkage looked for
-
-// The search area follows the face only once it has moved or resized by this
-// share of its size. A face that keeps still is then searched the same way in
-// every frame and found at the same spot, so its landmarks do not jitter.
-constexpr double kFollowAfter = 0.2;
-
-// Searching the whole frame costs several times more than following a face, so
-// while nobody is in view it is done only a few times a second.
-constexpr auto kAwayAfter = std::chrono::seconds(1);
-constexpr auto kAwaySearchInterval = std::chrono::milliseconds(200);
-
 std::filesystem::path requireFile(const std::filesystem::path& path)
 {
     if (!std::filesystem::exists(path))
@@ -46,21 +28,6 @@ cv::Rect scaled(const cv::Rect& rect, double factor)
 {
     return {cvRound(rect.x * factor), cvRound(rect.y * factor), cvRound(rect.width * factor),
             cvRound(rect.height * factor)};
-}
-
-// `rect` grown by `margin` pixels on each side, clipped to an image of size `bounds`.
-cv::Rect grown(const cv::Rect& rect, int margin, cv::Size bounds)
-{
-    const cv::Rect larger(rect.x - margin, rect.y - margin, rect.width + 2 * margin,
-                          rect.height + 2 * margin);
-    return larger & cv::Rect({}, bounds);
-}
-
-bool movedAway(const cv::Rect& face, const cv::Rect& anchor)
-{
-    const double limit = anchor.width * kFollowAfter;
-    return std::abs(face.x - anchor.x) > limit || std::abs(face.y - anchor.y) > limit ||
-           std::abs(face.width - anchor.width) > limit;
 }
 
 } // namespace
@@ -100,32 +67,23 @@ std::optional<cv::Rect> FaceTracker::findFace(const cv::Mat& gray, Clock::time_p
     cv::equalizeHist(small, small);
 
     const int minSide = cvRound(small.rows * kMinFaceHeight);
-    std::optional<cv::Rect> face = anchor_ ? detectNear(small, *anchor_, minSide) : std::nullopt;
-    if (!face && fullSearchDue(now))
+    std::optional<cv::Rect> face;
+    if (const auto area = search_.nearLastFace(small.size()))
     {
-        lastFullSearch_ = now;
+        face = detect(small(area->window), std::max(minSide, area->minSide), area->maxSide);
+        if (face)
+            *face += area->window.tl();
+    }
+    if (!face && search_.wholeImageDue(now))
+    {
+        search_.searchedWholeImage(now);
         face = detect(small, minSide, 0);
     }
     if (!face)
         return std::nullopt;
 
-    lastSeen_ = now;
-    if (!anchor_ || movedAway(*face, *anchor_))
-        anchor_ = face;
+    search_.found(*face, now);
     return scaled(*face, 1.0 / scale);
-}
-
-std::optional<cv::Rect> FaceTracker::detectNear(const cv::Mat& image, const cv::Rect& anchor, int minSide)
-{
-    const cv::Rect window = grown(anchor, cvRound(anchor.width * kSearchMargin), image.size());
-    if (window.empty())
-        return std::nullopt;
-
-    const int smallest = std::max(minSide, cvRound(anchor.width / kSizeChange));
-    auto face = detect(image(window), smallest, cvRound(anchor.width * kSizeChange));
-    if (face)
-        *face += window.tl();
-    return face;
 }
 
 // The largest face in `image` with sides from `minSide` to `maxSide` pixels. A
@@ -137,12 +95,6 @@ std::optional<cv::Rect> FaceTracker::detect(const cv::Mat& image, int minSide, i
     if (faces.empty())
         return std::nullopt;
     return *std::ranges::max_element(faces, {}, &cv::Rect::area);
-}
-
-bool FaceTracker::fullSearchDue(Clock::time_point now) const
-{
-    const bool away = now - lastSeen_ > kAwayAfter;
-    return !away || now - lastFullSearch_ >= kAwaySearchInterval;
 }
 
 } // namespace libero

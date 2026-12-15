@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/clock.hpp"
+#include "core/face_search.hpp"
 #include "core/landmarks.hpp"
 
 #include <opencv2/core.hpp>
@@ -24,17 +25,11 @@ class FaceTracker
 
   private:
     std::optional<cv::Rect> findFace(const cv::Mat& gray, Clock::time_point now);
-    std::optional<cv::Rect> detectNear(const cv::Mat& image, const cv::Rect& anchor, int minSide);
     std::optional<cv::Rect> detect(const cv::Mat& image, int minSide, int maxSide);
-    bool fullSearchDue(Clock::time_point now) const;
 
     cv::CascadeClassifier detector_;
     cv::Ptr<cv::face::Facemark> facemark_;
-    // The face the search area was last built around, in pixels of the downscaled
-    // detection image.
-    std::optional<cv::Rect> anchor_;
-    Clock::time_point lastSeen_{};
-    Clock::time_point lastFullSearch_{};
+    FaceSearch search_;
 };
 
 } // namespace libero

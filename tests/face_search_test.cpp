@@ -1,0 +1,84 @@
+#include "core/face_search.hpp"
+
+#include <gtest/gtest.h>
+
+namespace libero
+{
+namespace
+{
+
+using namespace std::chrono_literals;
+
+const cv::Size kImage{320, 240};
+const cv::Rect kFace{100, 60, 80, 80};
+
+class FaceSearchTest : public ::testing::Test
+{
+  protected:
+    FaceSearch search_;
+    // A real clock reads long after its epoch.
+    Clock::time_point now_ = Clock::time_point{} + 1h;
+};
+
+TEST_F(FaceSearchTest, SearchesTheWholeImageFirst)
+{
+    EXPECT_FALSE(search_.nearLastFace(kImage));
+    EXPECT_TRUE(search_.wholeImageDue(now_));
+}
+
+TEST_F(FaceSearchTest, LooksAroundTheLastFaceAtAboutItsSize)
+{
+    search_.found(kFace, now_);
+
+    const auto area = search_.nearLastFace(kImage);
+    ASSERT_TRUE(area);
+    EXPECT_EQ(area->window, cv::Rect(60, 20, 160, 160));
+    EXPECT_EQ(area->minSide, 62);
+    EXPECT_EQ(area->maxSide, 104);
+}
+
+TEST_F(FaceSearchTest, ClipsTheAreaToTheImage)
+{
+    search_.found({0, 0, 80, 80}, now_);
+    EXPECT_EQ(search_.nearLastFace(kImage)->window, cv::Rect(0, 0, 120, 120));
+}
+
+TEST_F(FaceSearchTest, KeepsTheAreaWhileTheFaceMovesALittle)
+{
+    search_.found(kFace, now_);
+    search_.found(kFace + cv::Point(10, -10), now_);
+    EXPECT_EQ(search_.nearLastFace(kImage)->window, cv::Rect(60, 20, 160, 160));
+}
+
+TEST_F(FaceSearchTest, FollowsAFaceThatMovesAway)
+{
+    search_.found(kFace, now_);
+    search_.found(kFace + cv::Point(20, 0), now_);
+    EXPECT_EQ(search_.nearLastFace(kImage)->window, cv::Rect(80, 20, 160, 160));
+}
+
+TEST_F(FaceSearchTest, FollowsAFaceThatGrows)
+{
+    search_.found(kFace, now_);
+    search_.found({100, 60, 100, 100}, now_);
+    EXPECT_EQ(search_.nearLastFace(kImage)->maxSide, 130);
+}
+
+TEST_F(FaceSearchTest, SearchesTheWholeImageInEveryFrameJustAfterALoss)
+{
+    search_.found(kFace, now_);
+    search_.searchedWholeImage(now_ + 33ms);
+    EXPECT_TRUE(search_.wholeImageDue(now_ + 66ms));
+}
+
+TEST_F(FaceSearchTest, SearchesTheWholeImageFiveTimesASecondWhileNobodyIsThere)
+{
+    search_.found(kFace, now_);
+    const auto later = now_ + 2s;
+    search_.searchedWholeImage(later);
+    EXPECT_FALSE(search_.wholeImageDue(later + 100ms));
+    EXPECT_TRUE(search_.wholeImageDue(later + 200ms));
+}
+
+} // namespace
+} // namespace libero
