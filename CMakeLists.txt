@@ -6,8 +6,10 @@ if(LIBERO_BUILD_TESTS)
 endif()
 
 # The version is kept in vcpkg.json only, so a release changes it in one place.
+# Editing the file configures again, so no build keeps an old version number.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json" manifest)
 string(JSON manifest_version GET "${manifest}" version)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS vcpkg.json)
 
 project(liberoscroller
     VERSION ${manifest_version}
