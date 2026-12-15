@@ -18,9 +18,13 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 
 A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
 
-The preview window shows the winks counted so far and the command they will run. Each eye's outline turns amber while it counts as closed. Press Esc or close the window to quit.
+The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed. Press Esc or close the window to quit.
 
 The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
+
+If the camera drops out, for example when the computer wakes from sleep or another app takes it, the preview says so and LiberoScroller reconnects by itself. Starting it a second time brings the running window to the front.
+
+To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` and put a shortcut to `liberoscroller.exe` in the folder that opens.
 
 ## How it works
 
@@ -70,7 +74,7 @@ vcpkg builds OpenCV, with only the modules the app needs, on the first configure
 
 Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, then a Windows build that runs the unit tests and attaches the release zip to the run. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
 
-To publish a release, set the version in `CMakeLists.txt` and `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the zip and those notes.
+To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the zip and those notes.
 
 ## Project layout
 
