@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.2.0 (2026-12-16)
+
+### Added
+
+- When no face is found, the preview says what may help: more light if the image is dark, otherwise sitting in front of the camera.
+
+### Changed
+
+- What the preview says is worked out in one place and covered by unit tests.
+
+### Fixed
+
+- The preview is drawn at the screen's own resolution, so its text and eye outlines are sharp at 125%, 150% or any other display scaling. Windows used to stretch it, which blurred them. After the update, the preview may open once at a slightly different place.
+
 ## 3.1.0 (2026-12-16)
 
 ### Added
