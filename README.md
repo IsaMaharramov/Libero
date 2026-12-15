@@ -16,7 +16,7 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 | 3 | scroll up |
 | 4 | pause or resume |
 
-A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
+A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. If you can wink and natural blinks still run commands now and then, set `count_blinks: false` in `settings.yml`: then only winks with one eye count. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
 
 The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed. Press Esc or close the window to quit.
 
@@ -28,7 +28,7 @@ To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` 
 
 ## How it works
 
-1. A Haar cascade finds the largest face in the camera frame.
+1. A Haar cascade finds the largest face in the camera frame. In the frames that follow it is first looked for around its last position, at about its last size, which takes a fraction of the time of searching the whole frame.
 2. An LBF model fits 68 landmarks to that face.
 3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open each eye is.
 4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again.
@@ -40,7 +40,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 
 ## Settings
 
-`settings.yml` sits next to the executable. Times are in milliseconds.
+`settings.yml` sits next to the executable. Times are in milliseconds. A misspelt key or a value of the wrong type stops the app with a message that names it.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 | `scroll_down_winks` | `2` | Winks that scroll down |
 | `scroll_up_winks` | `3` | Winks that scroll up |
 | `pause_winks` | `4` | Winks that pause or resume |
+| `count_blinks` | `true` | Count a blink with both eyes as a wink. With `false`, only winks with one eye count |
 | `wink_gap_ms` | `700` | How long the eyes stay open before the winks are counted |
 | `longest_wink_ms` | `1000` | Closing the eyes for longer than this cancels the count |
 | `scroll_notches` | `3` | Mouse-wheel notches per scroll |
@@ -80,9 +81,9 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 
 | Path | Contents |
 | --- | --- |
-| `src/core` | Eye measurement, calibration, wink counting and settings. No camera or UI; covered by unit tests. |
+| `src/core` | Eye measurement, calibration, wink counting, the commands they make and settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
-| `src/platform` | Windows mouse input and file paths |
+| `src/platform` | Windows mouse input, file paths, windows and the version resource |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
@@ -93,7 +94,7 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 - Windows only for now.
 - Tracking needs even light. A bright window behind you or a dark room makes it unreliable.
 - Looking far down narrows the eyes and can count as closing them.
-- Two natural blinks in a row can now and then scroll down. If that happens often, raise the counts in `settings.yml`, for example to 3, 4 and 5.
+- Two natural blinks in a row can now and then scroll down. If that happens often, set `count_blinks: false` so only winks with one eye count, or raise the counts in `settings.yml`, for example to 3, 4 and 5.
 - The landmark model has no license of its own and was trained on research-only data, so do not use it commercially. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License

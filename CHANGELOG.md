@@ -7,12 +7,21 @@
 - When the camera stops sending frames, for example after the computer wakes from sleep or while another app holds it, the preview says so and the app reconnects by itself instead of quitting. A camera that is missing at startup is waited for in the same way.
 - The preview names each command for a moment after it runs, such as "Scrolled down" or "Resumed".
 - Starting a second copy brings the running one to the front instead of fighting it for the camera.
+- `count_blinks: false` in `settings.yml` counts only winks with one eye, so natural blinks, which close both eyes, never run a command.
 - Release notes include the SHA-256 checksum of the zip.
-- The executable carries its name and version, shown in its Properties and in Task Manager.
+- The executable carries its name, version and an icon, shown in Explorer, its Properties, Task Manager and the preview's title bar.
 
 ### Changed
 
+- The face is looked for around its last position before the whole frame is searched, and OpenCV runs on one thread. In a benchmark on 640x480 frames, following a face takes about 8 ms per frame instead of 21 ms, uses about a tenth of the CPU time, and its eye measurements jitter less while the head moves.
+- While no face is in view, the whole frame is searched five times a second instead of in every frame, so the app uses little CPU while you are away.
+- `settings.yml` rejects unknown keys and values of the wrong type with a message that names the key, instead of silently ignoring them.
 - The version is read from `vcpkg.json`, so a release changes it in one place.
+- Wink counting and the face-lost timeout moved out of the camera loop into a `Controller` class with its own unit tests.
+
+### Fixed
+
+- No console window opens next to the preview. Closing it used to quit the app.
 
 ## 3.0.0 (2026-12-15)
 
