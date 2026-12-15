@@ -47,19 +47,18 @@ class EyeState
     bool closed_ = false;
 };
 
-// Both eyes of the tracked face, each with its own baseline. A wink with either
-// eye closes the pair, and so does a blink with both, so people who cannot wink
-// can blink instead.
+// Both eyes of the tracked face, each with its own baseline.
 class EyePair
 {
   public:
     explicit EyePair(EyeThresholds thresholds = {});
 
-    // Returns true while either eye is closed.
-    bool update(const PerEye<double>& ears, Clock::time_point now);
+    void update(const PerEye<double>& ears, Clock::time_point now);
 
     bool calibrated() const;
     bool closed(std::size_t eye) const { return eyes_[eye].closed(); }
+    // 0 while both eyes are open, 1 during a wink and 2 during a blink.
+    int closedCount() const;
 
   private:
     PerEye<EyeState> eyes_;

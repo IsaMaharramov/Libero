@@ -18,7 +18,12 @@ void showError(const std::string& message);
 // Returns false if another copy of the app already runs in this session.
 bool firstInstance();
 
-// Brings the top-level window with this title to the front, if there is one.
+// The functions below act on the app's preview window, found by its title.
+
+// Brings the window to the front, if there is one.
 void activateWindow(const std::string& title);
+
+// Gives the window the executable's icon in place of the generic one.
+void setWindowIcon(const std::string& title);
 
 } // namespace libero::platform

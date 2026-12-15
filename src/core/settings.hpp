@@ -14,6 +14,9 @@ struct Settings
     int scrollNotches = 3;
     int previewWidth = 400;
     bool alwaysOnTop = true;
+    // A blink closes both eyes, a wink only one. Blinks count by default, so people
+    // who cannot wink can blink instead.
+    bool countBlinks = true;
     WinkRules winks;
     EyeThresholds eyes;
 
@@ -21,7 +24,8 @@ struct Settings
 };
 
 // Reads an OpenCV YAML file (first line "%YAML:1.0"). A missing file or key keeps
-// its default; a value that breaks the wink rules or ranges throws.
+// its default. An unknown key, a value of the wrong type or one that breaks the
+// wink rules or ranges throws.
 Settings loadSettings(const std::filesystem::path& file);
 
 } // namespace libero

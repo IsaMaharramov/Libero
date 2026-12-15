@@ -2,7 +2,7 @@
 
 #include "app/face_tracker.hpp"
 #include "core/clock.hpp"
-#include "core/eye_state.hpp"
+#include "core/controller.hpp"
 #include "core/frame_rate.hpp"
 #include "core/settings.hpp"
 #include "core/wink_counter.hpp"
@@ -10,14 +10,13 @@
 #include <opencv2/core.hpp>
 
 #include <filesystem>
-#include <optional>
 
 namespace libero
 {
 
 inline constexpr const char* kAppName = "LiberoScroller";
 
-// The camera loop: track the face, count winks into scroll commands and show the
+// The camera loop: track the face, turn winks into scroll commands and show the
 // preview window.
 class App
 {
@@ -32,14 +31,12 @@ class App
     cv::Mat onFrame(cv::Mat& frame);
     // Drops the wink count and returns the preview shown while the camera is away.
     cv::Mat onCameraLost();
-    void process(const std::optional<Landmarks>& landmarks, Clock::time_point now);
+    void execute(Command command, Clock::time_point now);
 
     Settings settings_;
     FaceTracker tracker_;
-    EyePair eyes_;
-    WinkCounter winks_;
+    Controller controller_;
     FrameRate frameRate_;
-    Clock::time_point lastFaceSeen_{};
     Command lastCommand_ = Command::None;
     Clock::time_point lastCommandAt_{};
     cv::Size previewSize_;

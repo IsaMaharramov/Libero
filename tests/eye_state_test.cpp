@@ -118,36 +118,38 @@ class EyePairTest : public ::testing::Test
             update({0.30, 0.24});
     }
 
-    bool update(const PerEye<double>& ears)
+    // Returns how many eyes are closed after this frame.
+    int update(const PerEye<double>& ears)
     {
         now_ += 33ms;
-        return eyes_.update(ears, now_);
+        eyes_.update(ears, now_);
+        return eyes_.closedCount();
     }
 
     EyePair eyes_;
     Clock::time_point now_{};
 };
 
-TEST_F(EyePairTest, WinkWithEitherEyeCloses)
+TEST_F(EyePairTest, WinkClosesOneEye)
 {
-    EXPECT_TRUE(update({0.05, 0.24}));
+    EXPECT_EQ(update({0.05, 0.24}), 1);
     EXPECT_TRUE(eyes_.closed(0));
     EXPECT_FALSE(eyes_.closed(1));
 
-    EXPECT_FALSE(update({0.30, 0.24}));
-    EXPECT_TRUE(update({0.30, 0.05}));
+    EXPECT_EQ(update({0.30, 0.24}), 0);
+    EXPECT_EQ(update({0.30, 0.05}), 1);
     EXPECT_TRUE(eyes_.closed(1));
 }
 
-TEST_F(EyePairTest, BlinkWithBothEyesCloses)
+TEST_F(EyePairTest, BlinkClosesBothEyes)
 {
-    EXPECT_TRUE(update({0.05, 0.05}));
+    EXPECT_EQ(update({0.05, 0.05}), 2);
 }
 
 TEST_F(EyePairTest, ComparesEachEyeWithItsOwnBaseline)
 {
-    EXPECT_FALSE(update({0.30, 0.18}));
-    EXPECT_TRUE(update({0.30, 0.14}));
+    EXPECT_EQ(update({0.30, 0.18}), 0);
+    EXPECT_EQ(update({0.30, 0.14}), 1);
 }
 
 } // namespace

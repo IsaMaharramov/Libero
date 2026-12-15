@@ -1,4 +1,5 @@
 add_library(libero_core STATIC
+    core/controller.cpp
     core/eye_aspect_ratio.cpp
     core/eye_state.cpp
     core/frame_rate.cpp
@@ -13,7 +14,9 @@ target_link_libraries(libero_core
 
 configure_file(platform/version.rc.in version.rc @ONLY)
 
-add_executable(liberoscroller
+# A Windows GUI program, so no console window opens next to the preview. It keeps
+# the standard main() as its entry point.
+add_executable(liberoscroller WIN32
     app/main.cpp
     app/app.cpp
     app/camera.cpp
@@ -24,6 +27,7 @@ add_executable(liberoscroller
     "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
 )
 target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
 target_link_libraries(liberoscroller PRIVATE
     libero_core
     libero_options

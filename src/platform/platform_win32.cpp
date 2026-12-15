@@ -4,10 +4,25 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <utility>
 #include <vector>
 
 namespace libero::platform
 {
+namespace
+{
+
+// The icon resource in version.rc.
+constexpr int kIconId = 1;
+
+// OpenCV registers its top-level windows under this class. Matching it as well as
+// the title keeps an Explorer folder of the same name from being picked.
+HWND findPreview(const std::string& title)
+{
+    return FindWindowA("Main HighGUI class", title.c_str());
+}
+
+} // namespace
 
 std::filesystem::path executableDir()
 {
@@ -50,10 +65,26 @@ bool firstInstance()
 
 void activateWindow(const std::string& title)
 {
-    if (const HWND window = FindWindowA(nullptr, title.c_str()))
+    if (const HWND window = findPreview(title))
     {
         ShowWindow(window, SW_RESTORE);
         SetForegroundWindow(window);
+    }
+}
+
+void setWindowIcon(const std::string& title)
+{
+    const HWND window = findPreview(title);
+    if (!window)
+        return;
+
+    for (const auto [kind, metric] : {std::pair{ICON_BIG, SM_CXICON}, std::pair{ICON_SMALL, SM_CXSMICON}})
+    {
+        const int size = GetSystemMetrics(metric);
+        const auto icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(kIconId),
+                                                        IMAGE_ICON, size, size, LR_SHARED));
+        if (icon)
+            SendMessageW(window, WM_SETICON, static_cast<WPARAM>(kind), reinterpret_cast<LPARAM>(icon));
     }
 }
 

@@ -61,20 +61,20 @@ void EyeState::learn(double ear, Clock::time_point now)
 
 EyePair::EyePair(EyeThresholds thresholds) : eyes_{EyeState(thresholds), EyeState(thresholds)} {}
 
-bool EyePair::update(const PerEye<double>& ears, Clock::time_point now)
+void EyePair::update(const PerEye<double>& ears, Clock::time_point now)
 {
-    bool anyClosed = false;
     for (std::size_t eye = 0; eye < kEyeCount; ++eye)
-    {
-        if (eyes_[eye].update(ears[eye], now))
-            anyClosed = true;
-    }
-    return anyClosed;
+        eyes_[eye].update(ears[eye], now);
 }
 
 bool EyePair::calibrated() const
 {
     return std::ranges::all_of(eyes_, &EyeState::calibrated);
+}
+
+int EyePair::closedCount() const
+{
+    return static_cast<int>(std::ranges::count_if(eyes_, &EyeState::closed));
 }
 
 } // namespace libero

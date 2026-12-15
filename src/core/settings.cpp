@@ -7,6 +7,8 @@
 #include <chrono>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <variant>
 
 namespace libero
 {
@@ -15,36 +17,76 @@ namespace
 
 constexpr std::chrono::milliseconds kShortestWinkTiming{300};
 
-void read(const cv::FileNode& node, int& value)
-{
-    if (node.isInt())
-        value = static_cast<int>(node);
-}
-
-void read(const cv::FileNode& node, double& value)
-{
-    if (node.isInt() || node.isReal())
-        value = static_cast<double>(node);
-}
-
-void read(const cv::FileNode& node, bool& value)
-{
-    if (node.isInt())
-        value = static_cast<int>(node) != 0;
-    else if (node.isString())
-        value = static_cast<std::string>(node) == "true";
-}
-
-void read(const cv::FileNode& node, std::chrono::milliseconds& value)
-{
-    if (node.isInt())
-        value = std::chrono::milliseconds(static_cast<int>(node));
-}
-
 void check(bool condition, const std::string& message)
 {
     if (!condition)
         throw std::invalid_argument("settings.yml: " + message);
+}
+
+void read(const cv::FileNode& node, int& value)
+{
+    check(node.isInt(), node.name() + " must be a whole number");
+    value = static_cast<int>(node);
+}
+
+void read(const cv::FileNode& node, double& value)
+{
+    check(node.isInt() || node.isReal(), node.name() + " must be a number");
+    value = static_cast<double>(node);
+}
+
+// OpenCV's YAML reader has no booleans, so true and false arrive as strings.
+void read(const cv::FileNode& node, bool& value)
+{
+    const std::string text = node.isString() ? node.string() : std::string();
+    check(text == "true" || text == "false", node.name() + " must be true or false");
+    value = text == "true";
+}
+
+void read(const cv::FileNode& node, std::chrono::milliseconds& value)
+{
+    int milliseconds = 0;
+    read(node, milliseconds);
+    value = std::chrono::milliseconds(milliseconds);
+}
+
+struct Key
+{
+    std::string_view name;
+    std::variant<int*, double*, bool*, std::chrono::milliseconds*> value;
+};
+
+// Every key settings.yml may hold, and the setting it fills in.
+std::array<Key, 12> keysOf(Settings& settings)
+{
+    return {{
+        {"camera", &settings.camera},
+        {"scroll_down_winks", &settings.winks.scrollDown},
+        {"scroll_up_winks", &settings.winks.scrollUp},
+        {"pause_winks", &settings.winks.togglePause},
+        {"count_blinks", &settings.countBlinks},
+        {"wink_gap_ms", &settings.winks.gap},
+        {"longest_wink_ms", &settings.winks.longest},
+        {"scroll_notches", &settings.scrollNotches},
+        {"preview_width", &settings.previewWidth},
+        {"always_on_top", &settings.alwaysOnTop},
+        {"eye_close_ratio", &settings.eyes.closeRatio},
+        {"eye_open_ratio", &settings.eyes.openRatio},
+    }};
+}
+
+// A misspelt key would otherwise be skipped without a word, leaving the user to
+// wonder why the setting has no effect.
+void readKeys(const cv::FileNode& root, Settings& settings)
+{
+    const auto keys = keysOf(settings);
+    for (const cv::FileNode node : root)
+    {
+        const std::string name = node.name();
+        const auto key = std::ranges::find(keys, std::string_view(name), &Key::name);
+        check(key != keys.end(), "unknown setting \"" + name + "\"");
+        std::visit([&node](auto* value) { read(node, *value); }, key->value);
+    }
 }
 
 // Every command needs its own count, and a single wink is just a blink.
@@ -60,6 +102,7 @@ void validate(const Settings& settings)
     const WinkRules& winks = settings.winks;
     const EyeThresholds& eyes = settings.eyes;
 
+    check(settings.camera >= 0, "camera must be 0 or more");
     check(validCounts(winks), "wink counts must be different numbers from 2 to 9");
     check(winks.gap >= kShortestWinkTiming, "wink_gap_ms must be at least 300");
     check(winks.longest >= kShortestWinkTiming, "longest_wink_ms must be at least 300");
@@ -87,20 +130,7 @@ Settings loadSettings(const std::filesystem::path& file)
 {
     Settings settings;
     if (std::filesystem::exists(file))
-    {
-        const cv::FileStorage storage = openStorage(file);
-        read(storage["camera"], settings.camera);
-        read(storage["scroll_notches"], settings.scrollNotches);
-        read(storage["preview_width"], settings.previewWidth);
-        read(storage["always_on_top"], settings.alwaysOnTop);
-        read(storage["scroll_down_winks"], settings.winks.scrollDown);
-        read(storage["scroll_up_winks"], settings.winks.scrollUp);
-        read(storage["pause_winks"], settings.winks.togglePause);
-        read(storage["wink_gap_ms"], settings.winks.gap);
-        read(storage["longest_wink_ms"], settings.winks.longest);
-        read(storage["eye_close_ratio"], settings.eyes.closeRatio);
-        read(storage["eye_open_ratio"], settings.eyes.openRatio);
-    }
+        readKeys(openStorage(file).root(), settings);
     validate(settings);
     return settings;
 }

@@ -13,6 +13,10 @@ scroll_down_winks: 2
 scroll_up_winks: 3
 pause_winks: 4
 
+# If natural blinks run commands you did not mean, set this to false: then only
+# winks with one eye count, and a blink with both eyes never does.
+count_blinks: true
+
 # The winks are counted once your eyes stay open this long.
 wink_gap_ms: 700
 

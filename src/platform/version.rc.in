@@ -1,5 +1,8 @@
 #include <winver.h>
 
+// The first icon is the one Explorer shows for the executable.
+1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/platform/liberoscroller.ico"
+
 // Shown in the file's Properties and as the app's name in Task Manager.
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
