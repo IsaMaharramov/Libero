@@ -103,4 +103,5 @@ jobs:
           test -f "$zip" || { echo "::error::$zip is missing. Does the tag match the project version?"; exit 1; }
           awk -v heading="## $version" 'index($0, heading) == 1 { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
           test -s notes.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          printf '\nSHA-256 of `%s`: `%s`\n' "${zip#dist/}" "$(sha256sum "$zip" | cut -d ' ' -f 1)" >> notes.md
           gh release create "$TAG" "$zip" --title "LiberoScroller $version" --notes-file notes.md --verify-tag
