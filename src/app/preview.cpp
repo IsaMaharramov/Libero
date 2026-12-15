@@ -19,6 +19,7 @@ const cv::Scalar kWhite{255, 255, 255};
 const cv::Scalar kBlack{0, 0, 0};
 const cv::Scalar kGreen{90, 210, 90};
 const cv::Scalar kAmber{0, 190, 255};
+const cv::Scalar kBackground{40, 40, 40};
 
 // Below this rate a quick wink can fall between frames and be missed.
 constexpr long kLowFrameRate = 15;
@@ -39,6 +40,22 @@ std::string commandName(Command command, bool paused)
     return {};
 }
 
+std::string doneText(Command command, bool paused)
+{
+    switch (command)
+    {
+    case Command::ScrollDown:
+        return "Scrolled down";
+    case Command::ScrollUp:
+        return "Scrolled up";
+    case Command::TogglePause:
+        return paused ? "Paused" : "Resumed";
+    case Command::None:
+        break;
+    }
+    return {};
+}
+
 std::string statusText(const PreviewState& state)
 {
     if (!state.landmarks)
@@ -48,7 +65,11 @@ std::string statusText(const PreviewState& state)
 
     const WinkCounter& winks = state.winks;
     if (winks.count() == 0)
+    {
+        if (std::string done = doneText(state.lastCommand, winks.paused()); !done.empty())
+            return done;
         return winks.paused() ? "Paused" : "Ready";
+    }
 
     std::string text = std::to_string(winks.count()) + (winks.count() == 1 ? " wink" : " winks");
     if (const std::string name = commandName(winks.pending(), winks.paused()); !name.empty())
@@ -78,6 +99,11 @@ void drawText(cv::Mat& image, const std::string& text, cv::Point origin, double 
     scale *= std::min(1.0, static_cast<double>(maxWidth) / textWidth(text, scale));
     cv::putText(image, text, origin, kFont, scale, kBlack, 4, cv::LINE_AA);
     cv::putText(image, text, origin, kFont, scale, color, 2, cv::LINE_AA);
+}
+
+void drawStatusLine(cv::Mat& image, const std::string& status)
+{
+    drawText(image, status, {kMargin, 28}, kLargeText, image.cols - 2 * kMargin);
 }
 
 // The help text shares the bottom line with the frame rate in the right corner,
@@ -118,8 +144,16 @@ cv::Mat renderPreview(const cv::Mat& frame, int width, const PreviewState& state
 
     if (state.landmarks)
         drawEyes(image, *state.landmarks, state.eyes, scale);
-    drawText(image, statusText(state), {kMargin, 28}, kLargeText, image.cols - 2 * kMargin);
+    drawStatusLine(image, statusText(state));
     drawBottomLine(image, helpText(state.winks), state.fps);
+    return image;
+}
+
+cv::Mat renderMessage(cv::Size size, const std::string& status, const std::string& help)
+{
+    cv::Mat image(size, CV_8UC3, kBackground);
+    drawStatusLine(image, status);
+    drawBottomLine(image, help, 0.0);
     return image;
 }
 

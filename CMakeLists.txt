@@ -5,8 +5,12 @@ if(LIBERO_BUILD_TESTS)
     list(APPEND VCPKG_MANIFEST_FEATURES tests)
 endif()
 
+# The version is kept in vcpkg.json only, so a release changes it in one place.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json" manifest)
+string(JSON manifest_version GET "${manifest}" version)
+
 project(liberoscroller
-    VERSION 3.0.0
+    VERSION ${manifest_version}
     DESCRIPTION "Hands-free scrolling with eye gestures"
     HOMEPAGE_URL "https://github.com/IsaMaharramov/Libero"
     LANGUAGES CXX

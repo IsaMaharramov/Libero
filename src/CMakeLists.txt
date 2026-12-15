@@ -11,13 +11,17 @@ target_link_libraries(libero_core
     PRIVATE libero_options
 )
 
+configure_file(platform/version.rc.in version.rc @ONLY)
+
 add_executable(liberoscroller
     app/main.cpp
     app/app.cpp
+    app/camera.cpp
     app/face_tracker.cpp
     app/preview.cpp
     platform/platform_win32.cpp
     platform/liberoscroller.manifest
+    "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
 )
 target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_link_libraries(liberoscroller PRIVATE

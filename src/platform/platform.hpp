@@ -15,4 +15,10 @@ void scrollWheel(int notches);
 
 void showError(const std::string& message);
 
+// Returns false if another copy of the app already runs in this session.
+bool firstInstance();
+
+// Brings the top-level window with this title to the front, if there is one.
+void activateWindow(const std::string& title);
+
 } // namespace libero::platform

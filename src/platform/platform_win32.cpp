@@ -41,4 +41,20 @@ void showError(const std::string& message)
     MessageBoxA(nullptr, message.c_str(), "LiberoScroller", MB_OK | MB_ICONERROR);
 }
 
+bool firstInstance()
+{
+    // The mutex stays open for the life of the process; Windows frees it on exit.
+    CreateMutexW(nullptr, FALSE, L"Local\\LiberoScroller");
+    return GetLastError() != ERROR_ALREADY_EXISTS;
+}
+
+void activateWindow(const std::string& title)
+{
+    if (const HWND window = FindWindowA(nullptr, title.c_str()))
+    {
+        ShowWindow(window, SW_RESTORE);
+        SetForegroundWindow(window);
+    }
+}
+
 } // namespace libero::platform
