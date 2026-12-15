@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 (2026-12-16)
 
 ### Added
 
@@ -10,6 +10,8 @@
 - `count_blinks: false` in `settings.yml` counts only winks with one eye, so natural blinks, which close both eyes, never run a command.
 - Release notes include the SHA-256 checksum of the zip.
 - The executable carries its name, version and an icon, shown in Explorer, its Properties, Task Manager and the preview's title bar.
+- The preview opens at once and says "Starting" while the face models load: on a test machine after half a second instead of three. The models load while the camera opens instead of before it.
+- `CONTRIBUTING.md`, issue forms for bug reports and feature requests, and a pull request template.
 
 ### Changed
 
@@ -18,6 +20,7 @@
 - `settings.yml` rejects unknown keys and values of the wrong type with a message that names the key, instead of silently ignoring them.
 - The version is read from `vcpkg.json`, so a release changes it in one place.
 - Wink counting and the face-lost timeout moved out of the camera loop into a `Controller` class with its own unit tests.
+- Where to look for the face, and when to search the whole frame, is decided by a `FaceSearch` class in `core` with its own unit tests.
 
 ### Fixed
 
