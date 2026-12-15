@@ -5,7 +5,8 @@
   "dependencies": [
     {
       "name": "opencv4",
-      "features": ["contrib"]
+      "default-features": false,
+      "features": ["contrib", "dshow", "fs", "highgui", "intrinsics", "msmf", "thread", "win32ui"]
     }
   ],
   "features": {

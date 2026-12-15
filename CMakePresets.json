@@ -3,8 +3,7 @@
   "configurePresets": [
     {
       "name": "windows",
-      "displayName": "Windows x64, Visual Studio 2022",
-      "generator": "Visual Studio 17 2022",
+      "displayName": "Windows x64, newest Visual Studio",
       "architecture": "x64",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
