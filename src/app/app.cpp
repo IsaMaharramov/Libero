@@ -9,6 +9,7 @@
 #include <opencv2/highgui.hpp>
 
 #include <chrono>
+#include <future>
 #include <optional>
 #include <string>
 
@@ -28,6 +29,11 @@ bool windowClosed()
     return cv::getWindowProperty(kAppName, cv::WND_PROP_VISIBLE) < 1.0;
 }
 
+cv::Mat startingScreen(cv::Size size)
+{
+    return renderMessage(size, "Starting", "Loading the face models");
+}
+
 std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landmarks)
 {
     if (!landmarks)
@@ -38,8 +44,9 @@ std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landma
 } // namespace
 
 App::App(const Settings& settings, const std::filesystem::path& modelDir)
-    : settings_(settings), tracker_(modelDir), controller_(settings),
-      previewSize_(settings.previewWidth, settings.previewWidth * 3 / 4)
+    : settings_(settings),
+      loading_(std::async(std::launch::async, [modelDir] { return FaceTracker(modelDir); })),
+      controller_(settings), previewSize_(settings.previewWidth, settings.previewWidth * 3 / 4)
 {
 }
 
@@ -49,19 +56,36 @@ void App::run()
     // between threads, which would cost several times the work in CPU time.
     cv::setNumThreads(1);
 
-    Camera camera(settings_.camera);
     cv::namedWindow(kAppName, cv::WINDOW_AUTOSIZE);
     cv::setWindowProperty(kAppName, cv::WND_PROP_TOPMOST, settings_.alwaysOnTop ? 1.0 : 0.0);
     platform::setWindowIcon(kAppName);
+    // The window shows up before the camera opens, which can take a second.
+    cv::imshow(kAppName, startingScreen(previewSize_));
+    cv::waitKey(1);
 
+    Camera camera(settings_.camera);
     cv::Mat frame;
     for (;;)
     {
         const bool live = camera.read(frame);
-        cv::imshow(kAppName, live ? onFrame(frame) : onCameraLost());
+        cv::imshow(kAppName, nextPreview(live, frame));
         if (cv::waitKey(live ? 1 : kIdleDelayMs) == kEscapeKey || windowClosed())
             return;
     }
+}
+
+cv::Mat App::nextPreview(bool live, cv::Mat& frame)
+{
+    if (!trackerReady())
+        return startingScreen(previewSize_);
+    return live ? onFrame(frame) : onCameraLost();
+}
+
+bool App::trackerReady()
+{
+    if (!tracker_ && loading_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        tracker_.emplace(loading_.get());
+    return tracker_.has_value();
 }
 
 cv::Mat App::onFrame(cv::Mat& frame)
@@ -70,7 +94,7 @@ cv::Mat App::onFrame(cv::Mat& frame)
     frameRate_.tick(now);
 
     cv::flip(frame, frame, 1);
-    const auto landmarks = tracker_.track(frame, now);
+    const auto landmarks = tracker_->track(frame, now);
     execute(controller_.update(measureEyes(landmarks), now), now);
 
     const PreviewState state{

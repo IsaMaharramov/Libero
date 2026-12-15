@@ -10,6 +10,8 @@
 #include <opencv2/core.hpp>
 
 #include <filesystem>
+#include <future>
+#include <optional>
 
 namespace libero
 {
@@ -21,12 +23,17 @@ inline constexpr const char* kAppName = "LiberoScroller";
 class App
 {
   public:
+    // Starts loading the face models in the background, so the window can open at once.
     App(const Settings& settings, const std::filesystem::path& modelDir);
 
     // Runs until the user presses Esc or closes the preview window.
     void run();
 
   private:
+    // The starting screen until the models are ready, then onFrame or onCameraLost.
+    cv::Mat nextPreview(bool live, cv::Mat& frame);
+    // True once the face models have loaded. Rethrows the error if loading failed.
+    bool trackerReady();
     // Tracks one camera frame, runs the command it completes and returns the preview.
     cv::Mat onFrame(cv::Mat& frame);
     // Drops the wink count and returns the preview shown while the camera is away.
@@ -34,7 +41,8 @@ class App
     void execute(Command command, Clock::time_point now);
 
     Settings settings_;
-    FaceTracker tracker_;
+    std::future<FaceTracker> loading_;
+    std::optional<FaceTracker> tracker_;
     Controller controller_;
     FrameRate frameRate_;
     Command lastCommand_ = Command::None;

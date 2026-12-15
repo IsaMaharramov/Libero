@@ -2,6 +2,8 @@
 #include "core/settings.hpp"
 #include "platform/platform.hpp"
 
+#include <opencv2/highgui.hpp>
+
 #include <exception>
 
 int main()
@@ -22,6 +24,9 @@ int main()
     }
     catch (const std::exception& error)
     {
+        // The models load while the preview is open, so a broken model file is
+        // reported after the preview appeared. It should not stay behind the error.
+        cv::destroyAllWindows();
         libero::platform::showError(error.what());
         return 1;
     }
