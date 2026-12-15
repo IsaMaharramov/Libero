@@ -6,8 +6,11 @@ add_executable(libero_tests
     eye_state_test.cpp
     face_search_test.cpp
     frame_rate_test.cpp
+    preview_text_test.cpp
     settings_test.cpp
     wink_counter_test.cpp
+    # What the preview says is plain logic, so it is tested along with the core.
+    "${PROJECT_SOURCE_DIR}/src/app/preview_text.cpp"
 )
 target_compile_definitions(libero_tests PRIVATE
     LIBERO_SETTINGS_FILE="${PROJECT_SOURCE_DIR}/config/settings.yml"
