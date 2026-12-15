@@ -1,11 +1,35 @@
-cmake_minimum_required(VERSION 3.10)
-project(liberoscroller)
+cmake_minimum_required(VERSION 3.26)
 
-set(CMAKE_CXX_STANDARD 17)
+option(LIBERO_BUILD_TESTS "Build the unit tests" OFF)
+if(LIBERO_BUILD_TESTS)
+    list(APPEND VCPKG_MANIFEST_FEATURES tests)
+endif()
 
-find_package(OpenCV REQUIRED)
-include_directories(${OpenCV_INCLUDE_DIRS})
+project(liberoscroller
+    VERSION 3.0.0
+    DESCRIPTION "Hands-free scrolling with eye gestures"
+    HOMEPAGE_URL "https://github.com/IsaMaharramov/Libero"
+    LANGUAGES CXX
+)
 
-add_executable(liberoscroller main.cpp)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-target_link_libraries(liberoscroller ${OpenCV_LIBS} User32.lib)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc objdetect videoio highgui face)
+
+add_library(libero_options INTERFACE)
+if(MSVC)
+    target_compile_options(libero_options INTERFACE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(libero_options INTERFACE -Wall -Wextra -Wpedantic)
+endif()
+
+add_subdirectory(src)
+
+if(LIBERO_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
+include(cmake/packaging.cmake)

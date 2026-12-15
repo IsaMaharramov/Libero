@@ -1,0 +1,16 @@
+BasedOnStyle: Microsoft
+ColumnLimit: 110
+AccessModifierOffset: -2
+PointerAlignment: Left
+AllowShortFunctionsOnASingleLine: Inline
+IncludeBlocks: Regroup
+IncludeIsMainRegex: '(_test)?$'
+IncludeCategories:
+  - Regex: '^"'
+    Priority: 1
+  - Regex: '^<(opencv2|gtest)/'
+    Priority: 2
+  - Regex: '^<windows\.h>$'
+    Priority: 3
+  - Regex: '^<'
+    Priority: 4

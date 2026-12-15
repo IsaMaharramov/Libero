@@ -1,0 +1,39 @@
+add_library(libero_core STATIC
+    core/eye_aspect_ratio.cpp
+    core/eye_state.cpp
+    core/hold_gesture.cpp
+    core/settings.cpp
+)
+target_include_directories(libero_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(libero_core
+    PUBLIC opencv_core
+    PRIVATE libero_options
+)
+
+add_executable(liberoscroller
+    app/main.cpp
+    app/app.cpp
+    app/face_tracker.cpp
+    app/preview.cpp
+    platform/platform_win32.cpp
+    platform/liberoscroller.manifest
+)
+target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(liberoscroller PRIVATE
+    libero_core
+    libero_options
+    opencv_imgproc
+    opencv_objdetect
+    opencv_videoio
+    opencv_highgui
+    opencv_face
+    user32
+)
+
+add_custom_command(TARGET liberoscroller POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+            "${PROJECT_SOURCE_DIR}/models" "$<TARGET_FILE_DIR:liberoscroller>/models"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${PROJECT_SOURCE_DIR}/config/settings.yml" "$<TARGET_FILE_DIR:liberoscroller>"
+    VERBATIM
+)

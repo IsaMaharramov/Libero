@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "liberoscroller",
+  "version": "3.0.0",
+  "dependencies": [
+    {
+      "name": "opencv4",
+      "features": ["contrib"]
+    }
+  ],
+  "features": {
+    "tests": {
+      "description": "Unit tests",
+      "dependencies": ["gtest"]
+    }
+  },
+  "builtin-baseline": "b46d9050a9d40d54d24cac3ef8d50402d421f598"
+}

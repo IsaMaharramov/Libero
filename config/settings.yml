@@ -1,0 +1,32 @@
+%YAML:1.0
+---
+# LiberoScroller settings. Times are in milliseconds.
+# Keep the first line as it is: the settings reader needs it.
+
+# Webcam to use: 0 is the default camera.
+camera: 0
+
+# Close your eyes and count the beeps, then open them to choose:
+#   1 beep   scroll down
+#   2 beeps  scroll up
+#   3 beeps  pause or resume
+# A hold longer than cancel_hold_ms does nothing.
+scroll_down_hold_ms: 1200
+scroll_up_hold_ms: 2700
+pause_hold_ms: 4500
+cancel_hold_ms: 9000
+
+# Mouse-wheel notches per scroll. Most apps move three lines per notch.
+scroll_notches: 3
+
+# Beep at each step of a hold.
+sound: true
+
+# Camera preview window.
+preview_width: 400
+always_on_top: true
+
+# Your eyes count as closed below this share of your normal open-eye
+# measurement, and as open again above the second share.
+eye_close_ratio: 0.65
+eye_open_ratio: 0.80
