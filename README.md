@@ -1,82 +1,87 @@
-# LiberoScroller 2.0
+# LiberoScroller
 
-> **Libero** *(adjective)*: Free, independent, unrestricted.
+> **Libero** *(adjective)*: free, independent, unrestricted.
 
-**LiberoScroller** is an accessibility-first, hands-free scrolling utility built specifically to give independence back to individuals with limited physical mobility. For those who rely solely on their eyes to interact with a computer, LiberoScroller provides the freedom to comfortably read books, PDFs, and newsletters without requiring expensive hardware or physical assistance.
+LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by closing their eyes on purpose. It needs only a webcam. Everything runs on your computer: no video is saved or sent anywhere.
 
-By using state-of-the-art **Facial Landmark Detection**, it tracks the user's eyes in real-time. Simply close your eyes for 1.5 seconds, and the computer will smoothly scroll down the active window—allowing for a natural, frictionless reading experience.
+## Using it
 
----
+1. Run `liberoscroller.exe` and sit facing the camera. Keep your eyes open for a moment while it calibrates.
+2. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
+3. Close your eyes and count the beeps, then open them to choose:
 
-## Features
-* **Accessibility-First Design:** Built specifically for users with limited mobility to ensure a hands-free, zero-touch reading experience.
-* **Next-Gen Eye Tracking:** Upgraded from legacy Haar Cascades to a 68-point 3D facial mesh (`FacemarkLBF`).
-* **Zero False Positives:** Uses the **Eye Aspect Ratio (EAR)** algorithm. It tracks the exact physical distance between your eyelids, completely ignoring shadows, lighting changes, or background movement.
-* **Continuous Smooth Scroll:** Holds a smooth scroll command for as long as your eyes remain closed, mimicking a natural glide down the page.
-* **Hyper-Optimized:** Built in C++ Release mode for ultra-low latency, meaning it won't slow down older computers.
+| Beeps | Opening your eyes |
+| --- | --- |
+| 1 | scrolls down |
+| 2 | scrolls up |
+| 3 | pauses or resumes |
 
----
+Normal blinks are ignored. A hold longer than 9 seconds is cancelled, so you can rest your eyes without scrolling. While paused, only the three-beep hold does anything.
 
-## The EAR Algorithm
-Instead of blindly searching for dark pixels, LiberoScroller 2.0 calculates the physical geometry of your eye using the Eye Aspect Ratio. 
+The preview window shows what the tracker sees. Press Esc or close the window to quit.
 
-When the eye closes, the top and bottom eyelids touch, causing the numerator to approach zero. This makes the tracking mathematically flawless.
+## How it works
 
-$$ \text{EAR} = \frac{||p_2 - p_6|| + ||p_3 - p_5||}{2 |p_1 - p_4|} $$
+1. A Haar cascade finds the largest face in the camera frame.
+2. An LBF model fits 68 landmarks to that face.
+3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open both eyes are.
+4. The ratio is compared with your own open-eye value, learned over the last few seconds, so the threshold suits your eyes, glasses and camera angle.
+5. How long your eyes stay closed picks the command. It runs when you open them, so you always see the page move.
 
----
+$$\mathrm{EAR} = \frac{\lVert p_2 - p_6 \rVert + \lVert p_3 - p_5 \rVert}{2 \lVert p_1 - p_4 \rVert}$$
 
-## Prerequisites
-Before building, ensure you have the following installed on your Windows machine:
-1. **C++ Compiler:** Visual Studio 2022 Community (with Desktop development with C++).
-2. **CMake:** Version 3.10 or higher.
-3. **vcpkg:** The C++ package manager.
-4. **OpenCV (with Contrib):** You must install OpenCV with the advanced AI `face` modules.
+Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p6 on the lower lid.
 
-Run this command in your `vcpkg` directory:
-```powershell
-.\vcpkg.exe install "opencv[contrib]:x64-windows" --recurse
-```
+## Settings
 
-## Building the Project
-1. Configure the Project
-Open your terminal in the liberoscroller project folder and tell CMake where your vcpkg toolchain is located. (Replace [path-to-vcpkg] with your actual installation path).
+`settings.yml` sits next to the executable. Times are in milliseconds.
 
-```powershell
-cmake -B build -DCMAKE_TOOLCHAIN_FILE="[path-to-vcpkg]/scripts/buildsystems/vcpkg.cmake" -DCMAKE_PREFIX_PATH="[path-to-vcpkg]/installed/x64-windows" -DVCPKG_TARGET_TRIPLET=x64-windows
-```
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `camera` | `0` | Webcam index |
+| `scroll_down_hold_ms` | `1200` | Hold time for one beep |
+| `scroll_up_hold_ms` | `2700` | Hold time for two beeps |
+| `pause_hold_ms` | `4500` | Hold time for three beeps |
+| `cancel_hold_ms` | `9000` | Holds longer than this do nothing |
+| `scroll_notches` | `3` | Mouse-wheel notches per scroll |
+| `sound` | `true` | Beep at each step of a hold |
+| `preview_width` | `400` | Preview window width in pixels |
+| `always_on_top` | `true` | Keep the preview above other windows |
+| `eye_close_ratio` | `0.65` | Eyes count as closed below this share of your open-eye value |
+| `eye_open_ratio` | `0.80` | Eyes count as open again above this share |
 
-2. Compile in Release Mode
-To prevent Debug assertions and unlock maximum performance, compile the project in Release mode:
+## Building
 
-```powershell
-cmake --build build --config Release
-```
-
-3. Provide the AI Models & Engine
-The .exe needs its "brain" and the OpenCV engine to run. Copy the following files directly into your newly created build\Release\ folder:
-
-     * `lbfmodel.yaml` (The 68-point AI model)
-
-     * `haarcascade_frontalface_default.xml` (The face finder)
-
-     * All OpenCV `.dll` files from your `vcpkg\installed\x64-windows\bin\` directory.
-
-## How to Use
-Navigate to the execution folder:
+You need Windows 10 or later, Visual Studio 2022 with the "Desktop development with C++" workload, CMake 3.26 or later and [vcpkg](https://github.com/microsoft/vcpkg).
 
 ```powershell
-cd build\Release
+$env:VCPKG_ROOT = "C:\path\to\vcpkg"
+cmake --workflow --preset test
+cmake --workflow --preset release
 ```
 
-Launch the application:
+`test` builds everything and runs the unit tests. `release` creates a portable zip in `build\dist` with the executable, its DLLs, the models and all licenses.
 
-```powershell
-.\liberoscroller.exe
-```
+vcpkg installs OpenCV with its contrib modules on the first configure. Building it from source takes a long time, but vcpkg caches the result, so later builds are quick.
 
-Look at the camera feed. You should see a green mesh accurately tracking your eyes.
+## Project layout
 
-Click on the window you want to scroll (e.g., a PDF reader or web browser).
+| Path | Contents |
+| --- | --- |
+| `src/core` | Eye measurement, calibration, gestures and settings. No camera or UI; covered by unit tests. |
+| `src/app` | Camera loop, face tracking and the preview window |
+| `src/platform` | Windows mouse input, sound and file paths |
+| `tests` | GoogleTest unit tests |
+| `models` | Face detector and landmark model |
+| `config` | Default `settings.yml` |
 
-Close your eyes for 1.5 seconds. The program will automatically begin scrolling down until you open your eyes again. Press ESC in the camera window to exit.
+## Limitations
+
+- Windows only for now.
+- Tracking needs even light. A bright window behind you or a dark room makes it unreliable.
+- Looking far down narrows the eyes and can count as closing them.
+- The landmark model has no license of its own and was trained on research-only data, so do not use it commercially. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+The code is released under the [MIT License](LICENSE). The bundled models keep their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
