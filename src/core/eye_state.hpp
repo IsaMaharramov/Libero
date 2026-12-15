@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/clock.hpp"
 #include "core/landmarks.hpp"
 
 #include <cstddef>
@@ -24,17 +25,24 @@ class EyeState
   public:
     explicit EyeState(EyeThresholds thresholds = {});
 
-    bool update(double ear);
+    // Returns true while the eye is closed.
+    bool update(double ear, Clock::time_point now);
 
     bool calibrated() const;
     bool closed() const { return closed_; }
     double baseline() const { return baseline_; }
 
   private:
-    void learn(double ear);
+    struct Sample
+    {
+        Clock::time_point at;
+        double ear;
+    };
+
+    void learn(double ear, Clock::time_point now);
 
     EyeThresholds thresholds_;
-    std::deque<double> openSamples_;
+    std::deque<Sample> openSamples_;
     double baseline_ = 0.0;
     bool closed_ = false;
 };
@@ -48,7 +56,7 @@ class EyePair
     explicit EyePair(EyeThresholds thresholds = {});
 
     // Returns true while either eye is closed.
-    bool update(const PerEye<double>& ears);
+    bool update(const PerEye<double>& ears, Clock::time_point now);
 
     bool calibrated() const;
     bool closed(std::size_t eye) const { return eyes_[eye].closed(); }

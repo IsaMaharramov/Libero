@@ -7,91 +7,147 @@ namespace libero
 namespace
 {
 
-EyeState calibratedAt(double ear)
-{
-    EyeState eyes;
-    while (!eyes.calibrated())
-        eyes.update(ear);
-    return eyes;
-}
+using namespace std::chrono_literals;
 
-TEST(EyeStateTest, ReportsOpenWhileCalibrating)
+// Feeds eye aspect ratios as a 30 fps camera would.
+class EyeStateTest : public ::testing::Test
 {
-    EyeState eyes;
+  protected:
+    bool update(double ear)
+    {
+        now_ += 33ms;
+        return eye_.update(ear, now_);
+    }
+
+    void feed(double ear, Clock::duration duration)
+    {
+        for (const auto end = now_ + duration; now_ < end;)
+            update(ear);
+    }
+
+    void calibrate(double ear)
+    {
+        while (!eye_.calibrated())
+            update(ear);
+    }
+
+    EyeState eye_;
+    Clock::time_point now_{};
+};
+
+TEST_F(EyeStateTest, ReportsOpenWhileCalibrating)
+{
     for (int i = 0; i < 10; ++i)
-        EXPECT_FALSE(eyes.update(0.05));
-    EXPECT_FALSE(eyes.calibrated());
+        EXPECT_FALSE(update(0.05));
+    EXPECT_FALSE(eye_.calibrated());
 }
 
-TEST(EyeStateTest, LearnsTheOpenEyeBaseline)
+TEST_F(EyeStateTest, LearnsTheOpenEyeBaseline)
 {
-    EXPECT_DOUBLE_EQ(calibratedAt(0.30).baseline(), 0.30);
+    calibrate(0.30);
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
 }
 
-TEST(EyeStateTest, ClosesRelativeToBaseline)
+TEST_F(EyeStateTest, ClosesRelativeToBaseline)
 {
-    EyeState eyes = calibratedAt(0.30);
-    EXPECT_FALSE(eyes.update(0.21));
-    EXPECT_TRUE(eyes.update(0.15));
+    calibrate(0.30);
+    EXPECT_FALSE(update(0.21));
+    EXPECT_TRUE(update(0.15));
 }
 
-TEST(EyeStateTest, StaysClosedUntilClearlyOpen)
+TEST_F(EyeStateTest, StaysClosedUntilClearlyOpen)
 {
-    EyeState eyes = calibratedAt(0.30);
-    eyes.update(0.10);
-    EXPECT_TRUE(eyes.update(0.22));
-    EXPECT_FALSE(eyes.update(0.27));
+    calibrate(0.30);
+    update(0.10);
+    EXPECT_TRUE(update(0.22));
+    EXPECT_FALSE(update(0.27));
 }
 
-TEST(EyeStateTest, AdaptsToNarrowerEyes)
+TEST_F(EyeStateTest, AdaptsToNarrowerEyes)
 {
-    EyeState eyes = calibratedAt(0.30);
-    for (int i = 0; i < 400; ++i)
-        eyes.update(0.22);
-    EXPECT_DOUBLE_EQ(eyes.baseline(), 0.22);
-    EXPECT_TRUE(eyes.update(0.13));
+    calibrate(0.30);
+    feed(0.22, 6s);
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.22);
+    EXPECT_TRUE(update(0.13));
 }
 
-TEST(EyeStateTest, ClosedFramesDoNotLowerBaseline)
+TEST_F(EyeStateTest, ClosedFramesDoNotLowerBaseline)
 {
-    EyeState eyes = calibratedAt(0.30);
-    for (int i = 0; i < 400; ++i)
-        eyes.update(0.05);
-    EXPECT_DOUBLE_EQ(eyes.baseline(), 0.30);
+    calibrate(0.30);
+    feed(0.05, 20s);
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
+}
+
+TEST_F(EyeStateTest, CalibratesAgainAfterALongAbsence)
+{
+    calibrate(0.30);
+    now_ += 30s;
+    EXPECT_FALSE(update(0.25));
+    EXPECT_FALSE(eye_.calibrated());
+
+    calibrate(0.25);
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.25);
+}
+
+TEST(EyeStateWindowTest, CoversTenSecondsAtAnyFrameRate)
+{
+    for (const auto frameTime : {16ms, 33ms, 66ms})
+    {
+        EyeState eye;
+        Clock::time_point now{};
+        const auto feed = [&](double ear, Clock::duration duration) {
+            for (const auto end = now + duration; now < end; now += frameTime)
+                eye.update(ear, now);
+        };
+
+        feed(0.30, 5s);
+        feed(0.22, 4s);
+        EXPECT_DOUBLE_EQ(eye.baseline(), 0.30) << frameTime.count() << " ms frames";
+        feed(0.22, 2s);
+        EXPECT_DOUBLE_EQ(eye.baseline(), 0.22) << frameTime.count() << " ms frames";
+    }
 }
 
 // The two eyes rarely measure the same, so each one calibrates to its own value.
-EyePair calibratedPair()
+class EyePairTest : public ::testing::Test
 {
-    EyePair eyes;
-    while (!eyes.calibrated())
-        eyes.update({0.30, 0.24});
-    return eyes;
+  protected:
+    void SetUp() override
+    {
+        while (!eyes_.calibrated())
+            update({0.30, 0.24});
+    }
+
+    bool update(const PerEye<double>& ears)
+    {
+        now_ += 33ms;
+        return eyes_.update(ears, now_);
+    }
+
+    EyePair eyes_;
+    Clock::time_point now_{};
+};
+
+TEST_F(EyePairTest, WinkWithEitherEyeCloses)
+{
+    EXPECT_TRUE(update({0.05, 0.24}));
+    EXPECT_TRUE(eyes_.closed(0));
+    EXPECT_FALSE(eyes_.closed(1));
+
+    EXPECT_FALSE(update({0.30, 0.24}));
+    EXPECT_TRUE(update({0.30, 0.05}));
+    EXPECT_TRUE(eyes_.closed(1));
 }
 
-TEST(EyePairTest, WinkWithEitherEyeCloses)
+TEST_F(EyePairTest, BlinkWithBothEyesCloses)
 {
-    EyePair eyes = calibratedPair();
-    EXPECT_TRUE(eyes.update({0.05, 0.24}));
-    EXPECT_TRUE(eyes.closed(0));
-    EXPECT_FALSE(eyes.closed(1));
-
-    EXPECT_FALSE(eyes.update({0.30, 0.24}));
-    EXPECT_TRUE(eyes.update({0.30, 0.05}));
-    EXPECT_TRUE(eyes.closed(1));
+    EXPECT_TRUE(update({0.05, 0.05}));
 }
 
-TEST(EyePairTest, BlinkWithBothEyesCloses)
+TEST_F(EyePairTest, ComparesEachEyeWithItsOwnBaseline)
 {
-    EyePair eyes = calibratedPair();
-    EXPECT_TRUE(eyes.update({0.05, 0.05}));
-}
-
-TEST(EyePairTest, ComparesEachEyeWithItsOwnBaseline)
-{
-    EyePair eyes = calibratedPair();
-    EXPECT_FALSE(eyes.update({0.30, 0.18}));
-    EXPECT_TRUE(eyes.update({0.30, 0.14}));
+    EXPECT_FALSE(update({0.30, 0.18}));
+    EXPECT_TRUE(update({0.30, 0.14}));
 }
 
 } // namespace

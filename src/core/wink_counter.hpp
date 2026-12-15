@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/clock.hpp"
+
 #include <chrono>
 #include <optional>
 
@@ -32,8 +34,6 @@ struct WinkRules
 class WinkCounter
 {
   public:
-    using Clock = std::chrono::steady_clock;
-
     explicit WinkCounter(WinkRules rules = {});
 
     Command update(bool eyesClosed, Clock::time_point now);

@@ -16,7 +16,7 @@ class WinkCounterTest : public ::testing::Test
 {
   protected:
     // Feeds one eye state at 30 fps for `duration` and collects the commands produced.
-    Commands feed(bool eyesClosed, WinkCounter::Clock::duration duration)
+    Commands feed(bool eyesClosed, Clock::duration duration)
     {
         Commands commands;
         for (const auto end = now_ + duration; now_ < end; now_ += 33ms)
@@ -40,7 +40,7 @@ class WinkCounterTest : public ::testing::Test
     Commands keepOpen() { return feed(false, 1s); }
 
     WinkCounter counter_;
-    WinkCounter::Clock::time_point now_{};
+    Clock::time_point now_{};
 };
 
 TEST_F(WinkCounterTest, SingleBlinkDoesNothing)

@@ -1,7 +1,9 @@
 #include "core/eye_state.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 namespace libero
@@ -9,15 +11,16 @@ namespace libero
 namespace
 {
 
-// At 30 fps: one second to calibrate, then a rolling ten-second baseline.
+// The baseline is the median of the open frames from the last ten seconds, so it
+// follows the same stretch of time at any frame rate. It needs thirty frames to be
+// trusted, so a face that was away for longer than the window calibrates again.
 constexpr std::size_t kCalibrationFrames = 30;
-constexpr std::size_t kBaselineFrames = 300;
+constexpr auto kBaselineWindow = std::chrono::seconds(10);
 
-double median(const std::deque<double>& values)
+double median(std::vector<double> values)
 {
-    std::vector<double> sorted(values.begin(), values.end());
-    const auto middle = sorted.begin() + static_cast<std::ptrdiff_t>(sorted.size() / 2);
-    std::nth_element(sorted.begin(), middle, sorted.end());
+    const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
+    std::nth_element(values.begin(), middle, values.end());
     return *middle;
 }
 
@@ -25,18 +28,18 @@ double median(const std::deque<double>& values)
 
 EyeState::EyeState(EyeThresholds thresholds) : thresholds_(thresholds) {}
 
-bool EyeState::update(double ear)
+bool EyeState::update(double ear, Clock::time_point now)
 {
     if (!calibrated())
     {
-        learn(ear);
+        learn(ear, now);
         return false;
     }
 
     const double ratio = closed_ ? thresholds_.openRatio : thresholds_.closeRatio;
     closed_ = ear < baseline_ * ratio;
     if (!closed_)
-        learn(ear);
+        learn(ear, now);
     return closed_;
 }
 
@@ -45,22 +48,25 @@ bool EyeState::calibrated() const
     return openSamples_.size() >= kCalibrationFrames;
 }
 
-void EyeState::learn(double ear)
+void EyeState::learn(double ear, Clock::time_point now)
 {
-    openSamples_.push_back(ear);
-    if (openSamples_.size() > kBaselineFrames)
+    openSamples_.push_back({now, ear});
+    while (now - openSamples_.front().at > kBaselineWindow)
         openSamples_.pop_front();
-    baseline_ = median(openSamples_);
+
+    std::vector<double> ears(openSamples_.size());
+    std::ranges::transform(openSamples_, ears.begin(), &Sample::ear);
+    baseline_ = median(std::move(ears));
 }
 
 EyePair::EyePair(EyeThresholds thresholds) : eyes_{EyeState(thresholds), EyeState(thresholds)} {}
 
-bool EyePair::update(const PerEye<double>& ears)
+bool EyePair::update(const PerEye<double>& ears, Clock::time_point now)
 {
     bool anyClosed = false;
     for (std::size_t eye = 0; eye < kEyeCount; ++eye)
     {
-        if (eyes_[eye].update(ears[eye]))
+        if (eyes_[eye].update(ears[eye], now))
             anyClosed = true;
     }
     return anyClosed;

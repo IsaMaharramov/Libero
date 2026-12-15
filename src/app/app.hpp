@@ -1,7 +1,9 @@
 #pragma once
 
 #include "app/face_tracker.hpp"
+#include "core/clock.hpp"
 #include "core/eye_state.hpp"
+#include "core/frame_rate.hpp"
 #include "core/settings.hpp"
 #include "core/wink_counter.hpp"
 
@@ -22,14 +24,13 @@ class App
     void run();
 
   private:
-    using Clock = WinkCounter::Clock;
-
     void process(const std::optional<Landmarks>& landmarks, Clock::time_point now);
 
     Settings settings_;
     FaceTracker tracker_;
     EyePair eyes_;
     WinkCounter winks_;
+    FrameRate frameRate_;
     Clock::time_point lastFaceSeen_{};
 };
 

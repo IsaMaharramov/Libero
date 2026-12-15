@@ -1,6 +1,7 @@
 add_library(libero_core STATIC
     core/eye_aspect_ratio.cpp
     core/eye_state.cpp
+    core/frame_rate.cpp
     core/settings.cpp
     core/wink_counter.cpp
 )

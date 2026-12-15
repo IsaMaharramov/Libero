@@ -44,11 +44,15 @@ void App::run()
     cv::Mat frame;
     while (camera.read(frame))
     {
+        const auto now = Clock::now();
+        frameRate_.tick(now);
+
         cv::flip(frame, frame, 1);
         const auto landmarks = tracker_.track(frame);
-        process(landmarks, Clock::now());
+        process(landmarks, now);
 
-        const PreviewState state{.landmarks = landmarks, .eyes = eyes_, .winks = winks_};
+        const PreviewState state{
+            .landmarks = landmarks, .eyes = eyes_, .winks = winks_, .fps = frameRate_.fps()};
         cv::imshow(kWindowTitle, renderPreview(frame, settings_.previewWidth, state));
         if (cv::waitKey(1) == kEscapeKey || windowClosed())
             return;
@@ -66,7 +70,7 @@ void App::process(const std::optional<Landmarks>& landmarks, Clock::time_point n
     }
     lastFaceSeen_ = now;
 
-    const bool closed = eyes_.update(eyeAspectRatios(*landmarks));
+    const bool closed = eyes_.update(eyeAspectRatios(*landmarks), now);
     if (!eyes_.calibrated())
         return;
 

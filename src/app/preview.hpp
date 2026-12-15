@@ -16,6 +16,7 @@ struct PreviewState
     const std::optional<Landmarks>& landmarks;
     const EyePair& eyes;
     const WinkCounter& winks;
+    double fps;
 };
 
 // Scales the camera frame to `width` pixels and draws the tracking status on it.
