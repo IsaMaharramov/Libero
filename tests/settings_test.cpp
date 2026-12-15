@@ -37,23 +37,31 @@ TEST_F(SettingsTest, MissingFileKeepsDefaults)
 
 TEST_F(SettingsTest, ReadsValues)
 {
-    const Settings settings = loadSettings(
-        write("%YAML:1.0\ncamera: 2\nsound: false\nscroll_notches: 5\nscroll_down_hold_ms: 1000\n"));
+    const Settings settings =
+        loadSettings(write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\n"
+                           "scroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\n"));
 
     EXPECT_EQ(settings.camera, 2);
-    EXPECT_FALSE(settings.sound);
+    EXPECT_FALSE(settings.alwaysOnTop);
     EXPECT_EQ(settings.scrollNotches, 5);
-    EXPECT_EQ(settings.hold.scrollDown, 1000ms);
+    EXPECT_EQ(settings.winks.scrollDown, 3);
+    EXPECT_EQ(settings.winks.scrollUp, 2);
+    EXPECT_EQ(settings.winks.gap, 900ms);
 }
 
-TEST_F(SettingsTest, RejectsHoldShorterThanABlink)
+TEST_F(SettingsTest, RejectsASingleWinkCommand)
 {
-    EXPECT_THROW(loadSettings(write("%YAML:1.0\nscroll_down_hold_ms: 200\n")), std::invalid_argument);
+    EXPECT_THROW(loadSettings(write("%YAML:1.0\nscroll_down_winks: 1\n")), std::invalid_argument);
 }
 
-TEST_F(SettingsTest, RejectsHoldTimesOutOfOrder)
+TEST_F(SettingsTest, RejectsTwoCommandsWithOneCount)
 {
-    EXPECT_THROW(loadSettings(write("%YAML:1.0\nscroll_down_hold_ms: 3000\n")), std::invalid_argument);
+    EXPECT_THROW(loadSettings(write("%YAML:1.0\nscroll_up_winks: 2\n")), std::invalid_argument);
+}
+
+TEST_F(SettingsTest, RejectsATooShortGap)
+{
+    EXPECT_THROW(loadSettings(write("%YAML:1.0\nwink_gap_ms: 100\n")), std::invalid_argument);
 }
 
 TEST_F(SettingsTest, ExplainsAMissingHeader)

@@ -1,7 +1,8 @@
 #pragma once
 
-#include "core/hold_gesture.hpp"
+#include "core/eye_state.hpp"
 #include "core/landmarks.hpp"
+#include "core/wink_counter.hpp"
 
 #include <opencv2/core.hpp>
 
@@ -13,9 +14,8 @@ namespace libero
 struct PreviewState
 {
     const std::optional<Landmarks>& landmarks;
-    const HoldGesture& gesture;
-    bool calibrating;
-    HoldGesture::Clock::time_point now;
+    const EyePair& eyes;
+    const WinkCounter& winks;
 };
 
 // Scales the camera frame to `width` pixels and draws the tracking status on it.

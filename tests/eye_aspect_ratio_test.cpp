@@ -8,36 +8,41 @@ namespace libero
 namespace
 {
 
-// Both eyes 10 px wide, with the lids `opening` px apart.
-Landmarks faceWithEyeOpening(float opening)
+// Both eyes 10 px wide, with the lids of each eye `openings` px apart.
+Landmarks faceWithEyeOpenings(PerEye<float> openings)
 {
     Landmarks points(kLandmarkCount);
-    for (const std::size_t begin : kEyeBegins)
+    for (std::size_t i = 0; i < kEyeCount; ++i)
     {
-        cv::Point2f* eye = &points[begin];
+        const float half = openings[i] / 2;
+        cv::Point2f* eye = &points[kEyeBegins[i]];
         eye[0] = {0.0f, 0.0f};
-        eye[1] = {3.0f, -opening / 2};
-        eye[2] = {7.0f, -opening / 2};
+        eye[1] = {3.0f, -half};
+        eye[2] = {7.0f, -half};
         eye[3] = {10.0f, 0.0f};
-        eye[4] = {7.0f, opening / 2};
-        eye[5] = {3.0f, opening / 2};
+        eye[4] = {7.0f, half};
+        eye[5] = {3.0f, half};
     }
     return points;
 }
 
 TEST(EyeAspectRatioTest, MeasuresOpenEyes)
 {
-    EXPECT_NEAR(eyeAspectRatio(faceWithEyeOpening(4.0f)), 0.4, 1e-6);
+    const PerEye<double> ratios = eyeAspectRatios(faceWithEyeOpenings({4.0f, 4.0f}));
+    EXPECT_NEAR(ratios[0], 0.4, 1e-6);
+    EXPECT_NEAR(ratios[1], 0.4, 1e-6);
 }
 
-TEST(EyeAspectRatioTest, IsZeroForClosedEyes)
+TEST(EyeAspectRatioTest, MeasuresEachEyeOnItsOwn)
 {
-    EXPECT_NEAR(eyeAspectRatio(faceWithEyeOpening(0.0f)), 0.0, 1e-6);
+    const PerEye<double> ratios = eyeAspectRatios(faceWithEyeOpenings({0.0f, 3.0f}));
+    EXPECT_NEAR(ratios[0], 0.0, 1e-6);
+    EXPECT_NEAR(ratios[1], 0.3, 1e-6);
 }
 
 TEST(EyeAspectRatioTest, RejectsIncompleteLandmarks)
 {
-    EXPECT_THROW(eyeAspectRatio(Landmarks(5)), cv::Exception);
+    EXPECT_THROW(eyeAspectRatios(Landmarks(5)), cv::Exception);
 }
 
 } // namespace

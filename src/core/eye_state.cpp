@@ -53,4 +53,22 @@ void EyeState::learn(double ear)
     baseline_ = median(openSamples_);
 }
 
+EyePair::EyePair(EyeThresholds thresholds) : eyes_{EyeState(thresholds), EyeState(thresholds)} {}
+
+bool EyePair::update(const PerEye<double>& ears)
+{
+    bool anyClosed = false;
+    for (std::size_t eye = 0; eye < kEyeCount; ++eye)
+    {
+        if (eyes_[eye].update(ears[eye]))
+            anyClosed = true;
+    }
+    return anyClosed;
+}
+
+bool EyePair::calibrated() const
+{
+    return std::ranges::all_of(eyes_, &EyeState::calibrated);
+}
+
 } // namespace libero

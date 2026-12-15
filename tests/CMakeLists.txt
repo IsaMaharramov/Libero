@@ -3,8 +3,8 @@ find_package(GTest CONFIG REQUIRED)
 add_executable(libero_tests
     eye_aspect_ratio_test.cpp
     eye_state_test.cpp
-    hold_gesture_test.cpp
     settings_test.cpp
+    wink_counter_test.cpp
 )
 target_compile_definitions(libero_tests PRIVATE
     LIBERO_SETTINGS_FILE="${PROJECT_SOURCE_DIR}/config/settings.yml"

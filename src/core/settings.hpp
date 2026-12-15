@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/eye_state.hpp"
-#include "core/hold_gesture.hpp"
+#include "core/wink_counter.hpp"
 
 #include <filesystem>
 
@@ -12,17 +12,16 @@ struct Settings
 {
     int camera = 0;
     int scrollNotches = 3;
-    bool sound = true;
     int previewWidth = 400;
     bool alwaysOnTop = true;
-    HoldTimings hold;
+    WinkRules winks;
     EyeThresholds eyes;
 
     bool operator==(const Settings&) const = default;
 };
 
 // Reads an OpenCV YAML file (first line "%YAML:1.0"). A missing file or key keeps
-// its default; a value that breaks the gesture timing or ranges throws.
+// its default; a value that breaks the wink rules or ranges throws.
 Settings loadSettings(const std::filesystem::path& file);
 
 } // namespace libero

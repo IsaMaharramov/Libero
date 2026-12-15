@@ -19,23 +19,6 @@ constexpr const char* kWindowTitle = "LiberoScroller";
 constexpr int kEscapeKey = 27;
 constexpr auto kFaceLostTimeout = std::chrono::seconds(1);
 
-// One beep per step, so a user with closed eyes can count where the hold has reached.
-int beepsFor(Command command)
-{
-    switch (command)
-    {
-    case Command::ScrollDown:
-        return 1;
-    case Command::ScrollUp:
-        return 2;
-    case Command::TogglePause:
-        return 3;
-    case Command::None:
-        break;
-    }
-    return 0;
-}
-
 bool windowClosed()
 {
     return cv::getWindowProperty(kWindowTitle, cv::WND_PROP_VISIBLE) < 1.0;
@@ -44,7 +27,7 @@ bool windowClosed()
 } // namespace
 
 App::App(const Settings& settings, const std::filesystem::path& modelDir)
-    : settings_(settings), tracker_(modelDir), eyes_(settings.eyes), gesture_(settings.hold)
+    : settings_(settings), tracker_(modelDir), eyes_(settings.eyes), winks_(settings.winks)
 {
 }
 
@@ -62,12 +45,10 @@ void App::run()
     while (camera.read(frame))
     {
         cv::flip(frame, frame, 1);
-        const auto now = Clock::now();
         const auto landmarks = tracker_.track(frame);
-        process(landmarks, now);
+        process(landmarks, Clock::now());
 
-        const PreviewState state{
-            .landmarks = landmarks, .gesture = gesture_, .calibrating = !eyes_.calibrated(), .now = now};
+        const PreviewState state{.landmarks = landmarks, .eyes = eyes_, .winks = winks_};
         cv::imshow(kWindowTitle, renderPreview(frame, settings_.previewWidth, state));
         if (cv::waitKey(1) == kEscapeKey || windowClosed())
             return;
@@ -80,32 +61,20 @@ void App::process(const std::optional<Landmarks>& landmarks, Clock::time_point n
     if (!landmarks)
     {
         if (now - lastFaceSeen_ > kFaceLostTimeout)
-            gesture_.cancel();
+            winks_.cancel();
         return;
     }
     lastFaceSeen_ = now;
 
-    const bool closed = eyes_.update(eyeAspectRatio(*landmarks));
+    const bool closed = eyes_.update(eyeAspectRatios(*landmarks));
     if (!eyes_.calibrated())
         return;
 
-    const Command command = gesture_.update(closed, now);
-    announceArmedCommand();
+    const Command command = winks_.update(closed, now);
     if (command == Command::ScrollDown)
         platform::scrollWheel(-settings_.scrollNotches);
     else if (command == Command::ScrollUp)
         platform::scrollWheel(settings_.scrollNotches);
-}
-
-void App::announceArmedCommand()
-{
-    const Command armed = gesture_.armed();
-    if (armed == lastArmed_)
-        return;
-
-    lastArmed_ = armed;
-    if (settings_.sound && armed != Command::None)
-        platform::beep(beepsFor(armed));
 }
 
 } // namespace libero

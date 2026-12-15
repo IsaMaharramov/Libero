@@ -2,8 +2,8 @@
 
 #include "app/face_tracker.hpp"
 #include "core/eye_state.hpp"
-#include "core/hold_gesture.hpp"
 #include "core/settings.hpp"
+#include "core/wink_counter.hpp"
 
 #include <filesystem>
 #include <optional>
@@ -11,8 +11,8 @@
 namespace libero
 {
 
-// The camera loop: track the face, turn eye holds into scroll commands and show
-// the preview window.
+// The camera loop: track the face, count winks into scroll commands and show the
+// preview window.
 class App
 {
   public:
@@ -22,16 +22,14 @@ class App
     void run();
 
   private:
-    using Clock = HoldGesture::Clock;
+    using Clock = WinkCounter::Clock;
 
     void process(const std::optional<Landmarks>& landmarks, Clock::time_point now);
-    void announceArmedCommand();
 
     Settings settings_;
     FaceTracker tracker_;
-    EyeState eyes_;
-    HoldGesture gesture_;
-    Command lastArmed_ = Command::None;
+    EyePair eyes_;
+    WinkCounter winks_;
     Clock::time_point lastFaceSeen_{};
 };
 

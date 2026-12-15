@@ -13,9 +13,6 @@ std::filesystem::path executableDir();
 // Sends mouse-wheel notches to the window under the pointer. Positive scrolls up.
 void scrollWheel(int notches);
 
-// Plays `count` short beeps without blocking the caller.
-void beep(int count);
-
 void showError(const std::string& message);
 
 } // namespace libero::platform

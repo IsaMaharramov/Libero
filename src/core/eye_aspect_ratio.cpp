@@ -17,14 +17,10 @@ double singleEye(const cv::Point2f* p)
 
 } // namespace
 
-double eyeAspectRatio(const Landmarks& landmarks)
+PerEye<double> eyeAspectRatios(const Landmarks& landmarks)
 {
     CV_Assert(landmarks.size() == kLandmarkCount);
-
-    double sum = 0.0;
-    for (const std::size_t begin : kEyeBegins)
-        sum += singleEye(&landmarks[begin]);
-    return sum / static_cast<double>(kEyeBegins.size());
+    return {singleEye(&landmarks[kEyeBegins[0]]), singleEye(&landmarks[kEyeBegins[1]])};
 }
 
 } // namespace libero

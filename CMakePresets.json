@@ -24,7 +24,8 @@
       "configurePreset": "windows",
       "configuration": "Debug",
       "output": { "outputOnFailure": true }
-    }
+    },
+    { "name": "release", "inherits": "test", "configuration": "Release" }
   ],
   "packagePresets": [
     {
@@ -49,6 +50,7 @@
       "steps": [
         { "type": "configure", "name": "windows" },
         { "type": "build", "name": "release" },
+        { "type": "test", "name": "release" },
         { "type": "package", "name": "release" }
       ]
     }

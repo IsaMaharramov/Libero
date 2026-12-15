@@ -60,5 +60,39 @@ TEST(EyeStateTest, ClosedFramesDoNotLowerBaseline)
     EXPECT_DOUBLE_EQ(eyes.baseline(), 0.30);
 }
 
+// The two eyes rarely measure the same, so each one calibrates to its own value.
+EyePair calibratedPair()
+{
+    EyePair eyes;
+    while (!eyes.calibrated())
+        eyes.update({0.30, 0.24});
+    return eyes;
+}
+
+TEST(EyePairTest, WinkWithEitherEyeCloses)
+{
+    EyePair eyes = calibratedPair();
+    EXPECT_TRUE(eyes.update({0.05, 0.24}));
+    EXPECT_TRUE(eyes.closed(0));
+    EXPECT_FALSE(eyes.closed(1));
+
+    EXPECT_FALSE(eyes.update({0.30, 0.24}));
+    EXPECT_TRUE(eyes.update({0.30, 0.05}));
+    EXPECT_TRUE(eyes.closed(1));
+}
+
+TEST(EyePairTest, BlinkWithBothEyesCloses)
+{
+    EyePair eyes = calibratedPair();
+    EXPECT_TRUE(eyes.update({0.05, 0.05}));
+}
+
+TEST(EyePairTest, ComparesEachEyeWithItsOwnBaseline)
+{
+    EyePair eyes = calibratedPair();
+    EXPECT_FALSE(eyes.update({0.30, 0.18}));
+    EXPECT_TRUE(eyes.update({0.30, 0.14}));
+}
+
 } // namespace
 } // namespace libero

@@ -4,7 +4,6 @@
 
 #include <cstdlib>
 #include <iostream>
-#include <thread>
 #include <vector>
 
 namespace libero::platform
@@ -34,17 +33,6 @@ void scrollWheel(int notches)
 
     std::vector<INPUT> inputs(static_cast<std::size_t>(std::abs(notches)), notch);
     SendInput(static_cast<UINT>(inputs.size()), inputs.data(), static_cast<int>(sizeof(INPUT)));
-}
-
-void beep(int count)
-{
-    std::thread([count] {
-        for (int i = 0; i < count; ++i)
-        {
-            Beep(880, 90);
-            Sleep(70);
-        }
-    }).detach();
 }
 
 void showError(const std::string& message)

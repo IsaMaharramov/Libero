@@ -2,6 +2,8 @@
 
 #include <opencv2/core.hpp>
 
+#include <algorithm>
+#include <array>
 #include <stdexcept>
 #include <string>
 
@@ -10,7 +12,7 @@ namespace libero
 namespace
 {
 
-constexpr std::chrono::milliseconds kLongestBlink{500};
+constexpr std::chrono::milliseconds kShortestWinkTiming{300};
 
 void read(const cv::FileNode& node, int& value)
 {
@@ -44,15 +46,22 @@ void check(bool condition, const std::string& message)
         throw std::invalid_argument("settings.yml: " + message);
 }
 
+// Every command needs its own count, and a single wink is just a blink.
+bool validCounts(const WinkRules& winks)
+{
+    std::array counts{winks.scrollDown, winks.scrollUp, winks.togglePause};
+    std::ranges::sort(counts);
+    return counts.front() >= 2 && counts.back() <= 9 && std::ranges::adjacent_find(counts) == counts.end();
+}
+
 void validate(const Settings& settings)
 {
-    const HoldTimings& hold = settings.hold;
+    const WinkRules& winks = settings.winks;
     const EyeThresholds& eyes = settings.eyes;
 
-    check(hold.scrollDown >= kLongestBlink, "scroll_down_hold_ms must be at least 500 so blinks are ignored");
-    check(hold.scrollDown < hold.scrollUp && hold.scrollUp < hold.togglePause &&
-              hold.togglePause < hold.cancel,
-          "hold times must increase from scroll_down_hold_ms to cancel_hold_ms");
+    check(validCounts(winks), "wink counts must be different numbers from 2 to 9");
+    check(winks.gap >= kShortestWinkTiming, "wink_gap_ms must be at least 300");
+    check(winks.longest >= kShortestWinkTiming, "longest_wink_ms must be at least 300");
     check(0.0 < eyes.closeRatio && eyes.closeRatio < eyes.openRatio && eyes.openRatio < 1.0,
           "expected 0 < eye_close_ratio < eye_open_ratio < 1");
     check(settings.scrollNotches >= 1 && settings.scrollNotches <= 50, "scroll_notches must be 1 to 50");
@@ -81,13 +90,13 @@ Settings loadSettings(const std::filesystem::path& file)
         const cv::FileStorage storage = openStorage(file);
         read(storage["camera"], settings.camera);
         read(storage["scroll_notches"], settings.scrollNotches);
-        read(storage["sound"], settings.sound);
         read(storage["preview_width"], settings.previewWidth);
         read(storage["always_on_top"], settings.alwaysOnTop);
-        read(storage["scroll_down_hold_ms"], settings.hold.scrollDown);
-        read(storage["scroll_up_hold_ms"], settings.hold.scrollUp);
-        read(storage["pause_hold_ms"], settings.hold.togglePause);
-        read(storage["cancel_hold_ms"], settings.hold.cancel);
+        read(storage["scroll_down_winks"], settings.winks.scrollDown);
+        read(storage["scroll_up_winks"], settings.winks.scrollUp);
+        read(storage["pause_winks"], settings.winks.togglePause);
+        read(storage["wink_gap_ms"], settings.winks.gap);
+        read(storage["longest_wink_ms"], settings.winks.longest);
         read(storage["eye_close_ratio"], settings.eyes.closeRatio);
         read(storage["eye_open_ratio"], settings.eyes.openRatio);
     }

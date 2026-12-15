@@ -1,8 +1,8 @@
 add_library(libero_core STATIC
     core/eye_aspect_ratio.cpp
     core/eye_state.cpp
-    core/hold_gesture.cpp
     core/settings.cpp
+    core/wink_counter.cpp
 )
 target_include_directories(libero_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(libero_core
