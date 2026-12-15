@@ -1,6 +1,6 @@
 # LiberoScroller
 
-> **Libero** *(adjective)*: free, independent, unrestricted.
+[![CI](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml/badge.svg)](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml)
 
 LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by winking. It needs only a webcam. Everything runs on your computer: no video is saved or sent anywhere.
 
@@ -20,12 +20,14 @@ A wink with either eye counts, and so does a blink with both, so use whichever i
 
 The preview window shows the winks counted so far and the command they will run. Each eye's outline turns amber while it counts as closed. Press Esc or close the window to quit.
 
+The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
+
 ## How it works
 
 1. A Haar cascade finds the largest face in the camera frame.
 2. An LBF model fits 68 landmarks to that face.
 3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open each eye is.
-4. Each ratio is compared with that eye's own open value, learned over the last few seconds, so the threshold suits your eyes, glasses and camera angle.
+4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again.
 5. Quick closures are counted as winks. Once your eyes stay open, the count picks the command, so you always see the page move.
 
 $$\mathrm{EAR} = \frac{\lVert p_2 - p_6 \rVert + \lVert p_3 - p_5 \rVert}{2 \lVert p_1 - p_4 \rVert}$$
@@ -52,7 +54,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 
 ## Building
 
-You need Windows 10 or later, Visual Studio 2022 with the "Desktop development with C++" workload, CMake 3.26 or later and [vcpkg](https://github.com/microsoft/vcpkg).
+You need Windows 10 or later, Visual Studio 2022 or later with the "Desktop development with C++" workload, CMake 3.26 or later and [vcpkg](https://github.com/microsoft/vcpkg).
 
 ```powershell
 $env:VCPKG_ROOT = "C:\path\to\vcpkg"
@@ -62,7 +64,13 @@ cmake --workflow --preset release
 
 `test` builds everything and runs the unit tests. `release` runs them again on the optimized build, then creates a portable zip in `build\dist` with the executable, its DLLs, the models and all licenses.
 
-vcpkg installs OpenCV with its contrib modules on the first configure. Building it from source takes a long time, but vcpkg caches the result, so later builds are quick.
+vcpkg builds OpenCV, with only the modules the app needs, on the first configure. That takes a while, but vcpkg caches the result, so later builds are quick.
+
+## Continuous integration
+
+Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, then a Windows build that runs the unit tests and attaches the release zip to the run. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
+
+To publish a release, set the version in `CMakeLists.txt` and `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the zip and those notes.
 
 ## Project layout
 
@@ -74,6 +82,7 @@ vcpkg installs OpenCV with its contrib modules on the first configure. Building 
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
+| `.github` | CI workflow and Dependabot settings |
 
 ## Limitations
 
