@@ -26,4 +26,8 @@ void activateWindow(const std::string& title);
 // Gives the window the executable's icon in place of the generic one.
 void setWindowIcon(const std::string& title);
 
+// Pixels per logical pixel on the window's screen: 1 at 100% scaling, 1.5 at 150%.
+// 1 if there is no window.
+double displayScale(const std::string& title);
+
 } // namespace libero::platform

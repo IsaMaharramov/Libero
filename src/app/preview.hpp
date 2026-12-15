@@ -21,10 +21,20 @@ struct PreviewState
     double fps;
 };
 
-// Scales the camera frame to `width` pixels and draws the tracking status on it.
-cv::Mat renderPreview(const cv::Mat& frame, int width, const PreviewState& state);
+// The preview's two lines: the status at the top and help at the bottom.
+struct PreviewText
+{
+    std::string status;
+    std::string help;
+};
 
-// A blank preview with a status and a help line, for when there is no camera frame.
-cv::Mat renderMessage(cv::Size size, const std::string& status, const std::string& help);
+// Sizes are in logical pixels. The image gets `scale` pixels for each of them,
+// such as 1.5 on a screen set to 150%, so it is drawn sharp at its usual size.
+
+// Scales the camera frame to `width` and draws the tracking status on it.
+cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const PreviewState& state);
+
+// A blank preview with text, for when there is no camera frame.
+cv::Mat renderMessage(cv::Size size, double scale, const PreviewText& text);
 
 } // namespace libero

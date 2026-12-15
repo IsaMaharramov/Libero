@@ -32,12 +32,13 @@ class App
   private:
     // The starting screen until the models are ready, then onFrame or onCameraLost.
     cv::Mat nextPreview(bool live, cv::Mat& frame);
-    // True once the face models have loaded. Rethrows the error if loading failed.
-    bool trackerReady();
+    // The tracker once its models have loaded, else null. Rethrows the error if
+    // loading failed.
+    FaceTracker* loadedTracker();
     // Tracks one camera frame, runs the command it completes and returns the preview.
-    cv::Mat onFrame(cv::Mat& frame);
+    cv::Mat onFrame(FaceTracker& tracker, cv::Mat& frame, double scale);
     // Drops the wink count and returns the preview shown while the camera is away.
-    cv::Mat onCameraLost();
+    cv::Mat onCameraLost(double scale);
     void execute(Command command, Clock::time_point now);
 
     Settings settings_;
@@ -47,7 +48,7 @@ class App
     FrameRate frameRate_;
     Command lastCommand_ = Command::None;
     Clock::time_point lastCommandAt_{};
-    cv::Size previewSize_;
+    cv::Size previewSize_; // in logical pixels, from the last camera frame
 };
 
 } // namespace libero

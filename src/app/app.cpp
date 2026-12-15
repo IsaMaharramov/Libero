@@ -29,9 +29,9 @@ bool windowClosed()
     return cv::getWindowProperty(kAppName, cv::WND_PROP_VISIBLE) < 1.0;
 }
 
-cv::Mat startingScreen(cv::Size size)
+cv::Mat startingScreen(cv::Size size, double scale)
 {
-    return renderMessage(size, "Starting", "Loading the face models");
+    return renderMessage(size, scale, {"Starting", "Loading the face models"});
 }
 
 std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landmarks)
@@ -60,7 +60,7 @@ void App::run()
     cv::setWindowProperty(kAppName, cv::WND_PROP_TOPMOST, settings_.alwaysOnTop ? 1.0 : 0.0);
     platform::setWindowIcon(kAppName);
     // The window shows up before the camera opens, which can take a second.
-    cv::imshow(kAppName, startingScreen(previewSize_));
+    cv::imshow(kAppName, startingScreen(previewSize_, platform::displayScale(kAppName)));
     cv::waitKey(1);
 
     Camera camera(settings_.camera);
@@ -76,25 +76,28 @@ void App::run()
 
 cv::Mat App::nextPreview(bool live, cv::Mat& frame)
 {
-    if (!trackerReady())
-        return startingScreen(previewSize_);
-    return live ? onFrame(frame) : onCameraLost();
+    // Read for every frame, as the window can be moved to a screen with another scale.
+    const double scale = platform::displayScale(kAppName);
+    FaceTracker* tracker = loadedTracker();
+    if (!tracker)
+        return startingScreen(previewSize_, scale);
+    return live ? onFrame(*tracker, frame, scale) : onCameraLost(scale);
 }
 
-bool App::trackerReady()
+FaceTracker* App::loadedTracker()
 {
     if (!tracker_ && loading_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
         tracker_.emplace(loading_.get());
-    return tracker_.has_value();
+    return tracker_ ? &*tracker_ : nullptr;
 }
 
-cv::Mat App::onFrame(cv::Mat& frame)
+cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
 {
     const auto now = Clock::now();
     frameRate_.tick(now);
 
     cv::flip(frame, frame, 1);
-    const auto landmarks = tracker_->track(frame, now);
+    const auto landmarks = tracker.track(frame, now);
     execute(controller_.update(measureEyes(landmarks), now), now);
 
     const PreviewState state{
@@ -104,17 +107,17 @@ cv::Mat App::onFrame(cv::Mat& frame)
         .lastCommand = now - lastCommandAt_ < kCommandShownFor ? lastCommand_ : Command::None,
         .fps = frameRate_.fps(),
     };
-    cv::Mat preview = renderPreview(frame, settings_.previewWidth, state);
-    previewSize_ = preview.size();
-    return preview;
+    previewSize_ = {settings_.previewWidth, settings_.previewWidth * frame.rows / frame.cols};
+    return renderPreview(frame, settings_.previewWidth, scale, state);
 }
 
-cv::Mat App::onCameraLost()
+cv::Mat App::onCameraLost(double scale)
 {
     controller_.cancel();
     frameRate_ = {};
-    return renderMessage(previewSize_, "Waiting for camera " + std::to_string(settings_.camera),
-                         "Close other apps that use the camera");
+    const PreviewText text{"Waiting for camera " + std::to_string(settings_.camera),
+                           "Close other apps that use the camera"};
+    return renderMessage(previewSize_, scale, text);
 }
 
 void App::execute(Command command, Clock::time_point now)

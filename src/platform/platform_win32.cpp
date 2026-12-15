@@ -88,4 +88,12 @@ void setWindowIcon(const std::string& title)
     }
 }
 
+double displayScale(const std::string& title)
+{
+    const HWND window = findPreview(title);
+    // Zero when the window has just closed.
+    const UINT dpi = window ? GetDpiForWindow(window) : 0;
+    return dpi > 0 ? static_cast<double>(dpi) / USER_DEFAULT_SCREEN_DPI : 1.0;
+}
+
 } // namespace libero::platform
