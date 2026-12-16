@@ -7,9 +7,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A newer commit on a pull request replaces the run for the older one. Pushes
+# run in groups of their own: a waiting run that a newer push replaced would end
+# as cancelled, which the badge shows as failing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,40 +25,76 @@ jobs:
       - name: Check formatting
         run: pipx run --spec clang-format==19.1.5 clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.hpp')
 
+  # The downloads. OpenCV comes from vcpkg, as DLLs on Windows and linked into
+  # the app on Linux and macOS, so no one has to install it.
   build:
-    runs-on: windows-latest
+    name: build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Release-only packages halve the dependency build, and the tests run
+          # on the optimized build that ships.
+          - name: Windows
+            os: windows-latest
+            configure: --preset windows -DVCPKG_TARGET_TRIPLET=x64-windows-release -DVCPKG_HOST_TRIPLET=x64-windows-release
+            preset: release
+            package: build/dist/*.zip
+          # The download needs the glibc of the Ubuntu it is built on, or newer.
+          - name: Linux
+            os: ubuntu-24.04
+            configure: --preset linux
+            preset: linux
+            package: build/dist/*.tar.gz
+          - name: macOS
+            os: macos-15
+            configure: --preset macos
+            preset: macos
+            package: build/dist/*.zip
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Install Ninja and GTK
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ninja-build pkg-config libgtk-3-dev
+
+      - name: Install Ninja and pkg-config
+        if: runner.os == 'macOS'
+        run: brew install ninja pkg-config
 
       # vcpkg is checked out at the manifest's baseline, so cached packages stay
       # valid until the dependencies or the compiler change.
       - name: Set up vcpkg
         id: vcpkg
+        shell: pwsh
         run: |
           $root = "$env:RUNNER_TEMP/vcpkg" -replace '\\', '/'
           $cache = "$env:RUNNER_TEMP/vcpkg-cache" -replace '\\', '/'
           $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
           git clone --quiet https://github.com/microsoft/vcpkg $root
           git -C $root checkout --quiet $baseline
-          & "$root/bootstrap-vcpkg.bat" -disableMetrics
+          if ($IsWindows) { & "$root/bootstrap-vcpkg.bat" -disableMetrics } else { & "$root/bootstrap-vcpkg.sh" -disableMetrics }
           New-Item -ItemType Directory -Force $cache | Out-Null
           "VCPKG_ROOT=$root" >> $env:GITHUB_ENV
           "VCPKG_BINARY_SOURCES=clear;files,$cache,readwrite" >> $env:GITHUB_ENV
           "cache-dir=$cache" >> $env:GITHUB_OUTPUT
           "image=$env:ImageOS-$env:ImageVersion" >> $env:GITHUB_OUTPUT
+          "system=$env:ImageOS" >> $env:GITHUB_OUTPUT
 
       - name: Restore vcpkg packages
         id: cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ steps.vcpkg.outputs.cache-dir }}
-          key: vcpkg-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-
+          key: vcpkg-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json', 'cmake/ports/**', 'cmake/triplets/**') }}
+          restore-keys: vcpkg-${{ steps.vcpkg.outputs.system }}-
 
-      # Release-only packages halve the dependency build, and the tests run on
-      # the optimized build that ships.
       - name: Configure
-        run: cmake --preset windows -DVCPKG_TARGET_TRIPLET=x64-windows-release -DVCPKG_HOST_TRIPLET=x64-windows-release
+        id: configure
+        run: cmake ${{ matrix.configure }}
 
       - name: Save vcpkg packages
         if: always() && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
@@ -64,25 +103,42 @@ jobs:
           path: ${{ steps.vcpkg.outputs.cache-dir }}
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
+      # A failed dependency build leaves its logs on the runner. Their last lines
+      # become annotations, which show on the run's page.
+      - name: Show vcpkg errors
+        if: failure() && steps.configure.outcome == 'failure'
+        shell: bash
+        run: |
+          for log in $(ls -t "$VCPKG_ROOT"/buildtrees/*/*.log 2>/dev/null | head -n 3); do
+            tail=$(tail -n 25 "$log")
+            tail=${tail//'%'/%25}
+            tail=${tail//$'\r'/}
+            echo "::error title=${log#"$VCPKG_ROOT"/buildtrees/}::${tail//$'\n'/%0A}"
+          done
+
       - name: Build
-        run: cmake --build --preset release
+        run: |
+          echo "::add-matcher::.github/problem-matchers/compilers.json"
+          echo "::add-matcher::.github/problem-matchers/googletest.json"
+          cmake --build --preset ${{ matrix.preset }}
 
       - name: Test
-        run: ctest --preset release
+        run: ctest --preset ${{ matrix.preset }}
 
       - name: Package
-        run: cpack --preset release
+        run: cpack --preset ${{ matrix.preset }}
 
       - uses: actions/upload-artifact@v7
         with:
-          name: LiberoScroller
-          path: build/dist/*.zip
+          name: LiberoScroller-${{ matrix.name }}
+          path: ${{ matrix.package }}
           if-no-files-found: error
 
-  # Linux and macOS use the OpenCV their package managers ship, which builds in
-  # minutes where vcpkg takes an hour. YuNet's model needs OpenCV 4.8 or later,
-  # which Debian 13 has.
-  linux:
+  # The build the README gives developers, with the OpenCV of the package manager,
+  # which installs in minutes where vcpkg takes an hour. Debian 13 has OpenCV 4.10,
+  # new enough for YuNet's model, and Homebrew has OpenCV 5.
+  debian:
+    name: unix preset (Debian 13)
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -95,9 +151,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build and test
-        run: cmake --workflow --preset unix
+        run: |
+          echo "::add-matcher::.github/problem-matchers/compilers.json"
+          echo "::add-matcher::.github/problem-matchers/googletest.json"
+          cmake --workflow --preset unix
 
-  macos:
+  homebrew:
+    name: unix preset (Homebrew)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -106,7 +166,10 @@ jobs:
         run: brew install ninja opencv googletest
 
       - name: Build and test
-        run: cmake --workflow --preset unix
+        run: |
+          echo "::add-matcher::.github/problem-matchers/compilers.json"
+          echo "::add-matcher::.github/problem-matchers/googletest.json"
+          cmake --workflow --preset unix
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -119,8 +182,9 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: LiberoScroller
+          pattern: LiberoScroller-*
           path: dist
+          merge-multiple: true
 
       - name: Publish the release
         env:
@@ -128,9 +192,18 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          zip="dist/LiberoScroller-$version-win64.zip"
-          test -f "$zip" || { echo "::error::$zip is missing. Does the tag match the project version?"; exit 1; }
+          files=(
+            "dist/LiberoScroller-$version-win64.zip"
+            "dist/LiberoScroller-$version-linux-x86_64.tar.gz"
+            "dist/LiberoScroller-$version-macos-arm64.zip"
+          )
+          for file in "${files[@]}"; do
+            test -f "$file" || { echo "::error::$file is missing. Does the tag match the project version?"; exit 1; }
+          done
           awk -v heading="## $version" 'index($0, heading) == 1 { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
           test -s notes.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
-          printf '\nSHA-256 of `%s`: `%s`\n' "${zip#dist/}" "$(sha256sum "$zip" | cut -d ' ' -f 1)" >> notes.md
-          gh release create "$TAG" "$zip" --title "LiberoScroller $version" --notes-file notes.md --verify-tag
+          printf '\nSHA-256 checksums:\n\n' >> notes.md
+          for file in "${files[@]}"; do
+            printf -- '- `%s`: `%s`\n' "${file#dist/}" "$(sha256sum "$file" | cut -d ' ' -f 1)" >> notes.md
+          done
+          gh release create "$TAG" "${files[@]}" --title "LiberoScroller $version" --notes-file notes.md --verify-tag
