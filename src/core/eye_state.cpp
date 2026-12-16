@@ -30,6 +30,7 @@ EyeState::EyeState(EyeThresholds thresholds) : thresholds_(thresholds) {}
 
 bool EyeState::update(double ear, Clock::time_point now)
 {
+    ear_ = ear;
     if (!calibrated())
     {
         learn(ear, now);
@@ -46,6 +47,11 @@ bool EyeState::update(double ear, Clock::time_point now)
 bool EyeState::calibrated() const
 {
     return openSamples_.size() >= kCalibrationFrames;
+}
+
+double EyeState::openness() const
+{
+    return calibrated() && baseline_ > 0.0 ? ear_ / baseline_ : 0.0;
 }
 
 void EyeState::learn(double ear, Clock::time_point now)

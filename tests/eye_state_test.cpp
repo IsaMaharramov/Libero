@@ -78,6 +78,16 @@ TEST_F(EyeStateTest, ClosedFramesDoNotLowerBaseline)
     EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
 }
 
+TEST_F(EyeStateTest, MeasuresOpennessAgainstTheBaseline)
+{
+    update(0.30);
+    EXPECT_EQ(eye_.openness(), 0.0);
+
+    calibrate(0.30);
+    update(0.15);
+    EXPECT_DOUBLE_EQ(eye_.openness(), 0.5);
+}
+
 TEST_F(EyeStateTest, CalibratesAgainAfterALongAbsence)
 {
     calibrate(0.30);
@@ -150,6 +160,24 @@ TEST_F(EyePairTest, ComparesEachEyeWithItsOwnBaseline)
 {
     EXPECT_EQ(update({0.30, 0.18}), 0);
     EXPECT_EQ(update({0.30, 0.14}), 1);
+}
+
+TEST_F(EyePairTest, MeasuresEachEyeAgainstItsOwnBaseline)
+{
+    update({0.15, 0.18});
+    EXPECT_NEAR(eyes_.openness(0), 0.50, 1e-9);
+    EXPECT_NEAR(eyes_.openness(1), 0.75, 1e-9);
+}
+
+TEST_F(EyePairTest, NewThresholdsKeepTheBaselines)
+{
+    const EyeThresholds lower{.closeRatio = 0.5, .openRatio = 0.6};
+    eyes_.setThresholds(lower);
+    EXPECT_EQ(eyes_.thresholds(), lower);
+    EXPECT_TRUE(eyes_.calibrated());
+
+    EXPECT_EQ(update({0.18, 0.24}), 0);
+    EXPECT_EQ(update({0.14, 0.24}), 1);
 }
 
 } // namespace

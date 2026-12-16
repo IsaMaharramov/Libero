@@ -55,7 +55,7 @@ TEST_F(SettingsTest, ReadsValues)
     const Settings settings = loadSettings(
         write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\nscroll_by_page: true\n"
               "count_blinks: false\nscroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\n"
-              "eye_close_ratio: 0.5\n"));
+              "eye_close_ratio: 0.5\nshow_eye_openness: true\n"));
 
     EXPECT_EQ(settings.camera, 2);
     EXPECT_FALSE(settings.alwaysOnTop);
@@ -66,6 +66,7 @@ TEST_F(SettingsTest, ReadsValues)
     EXPECT_EQ(settings.winks.scrollUp, 2);
     EXPECT_EQ(settings.winks.gap, 900ms);
     EXPECT_DOUBLE_EQ(settings.eyes.closeRatio, 0.5);
+    EXPECT_TRUE(settings.showEyeOpenness);
 }
 
 TEST_F(SettingsTest, NamesAnUnknownKey)

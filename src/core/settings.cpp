@@ -57,7 +57,7 @@ struct Key
 };
 
 // Every key settings.yml may hold, and the setting it fills in.
-std::array<Key, 13> keysOf(Settings& settings)
+std::array<Key, 14> keysOf(Settings& settings)
 {
     return {{
         {"camera", &settings.camera},
@@ -73,6 +73,7 @@ std::array<Key, 13> keysOf(Settings& settings)
         {"always_on_top", &settings.alwaysOnTop},
         {"eye_close_ratio", &settings.eyes.closeRatio},
         {"eye_open_ratio", &settings.eyes.openRatio},
+        {"show_eye_openness", &settings.showEyeOpenness},
     }};
 }
 

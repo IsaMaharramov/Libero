@@ -16,6 +16,8 @@ struct Settings
     bool scrollByPage = false;
     int previewWidth = 400;
     bool alwaysOnTop = true;
+    // A bar for each eye in the preview, to help tune the eye ratios.
+    bool showEyeOpenness = false;
     // A blink closes both eyes, a wink only one. Blinks count by default, so people
     // who cannot wink can blink instead.
     bool countBlinks = true;

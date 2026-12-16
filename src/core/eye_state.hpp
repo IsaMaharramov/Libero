@@ -33,6 +33,10 @@ class EyeState
     bool calibrated() const;
     bool closed() const { return closed_; }
     double baseline() const { return baseline_; }
+    // The last measurement as a share of the baseline: about 1 while the eye is
+    // open and near 0 when it is shut. 0 until calibrated.
+    double openness() const;
+    const EyeThresholds& thresholds() const { return thresholds_; }
 
   private:
     struct Sample
@@ -46,6 +50,7 @@ class EyeState
     EyeThresholds thresholds_;
     std::deque<Sample> openSamples_;
     double baseline_ = 0.0;
+    double ear_ = 0.0;
     bool closed_ = false;
 };
 
@@ -60,8 +65,11 @@ class EyePair
 
     bool calibrated() const;
     bool closed(std::size_t eye) const { return eyes_[eye].closed(); }
+    double openness(std::size_t eye) const { return eyes_[eye].openness(); }
     // 0 while both eyes are open, 1 during a wink and 2 during a blink.
     int closedCount() const;
+    // Both eyes use the same thresholds.
+    const EyeThresholds& thresholds() const { return eyes_.front().thresholds(); }
 
   private:
     PerEye<EyeState> eyes_;
