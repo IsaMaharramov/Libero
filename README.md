@@ -7,11 +7,10 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 
 ## Using it
 
-1. Download the zip from the [latest release](https://github.com/IsaMaharramov/Libero/releases/latest) and unzip it into a folder you can change, such as Documents, so that `settings.yml` can be edited later.
-2. Run `liberoscroller.exe` and sit facing the camera. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
-3. Keep your eyes open for a moment while it calibrates. On the first start a short setup follows: wink three times when the preview asks, the way you will wink to scroll. It fits the eye and wink settings to how you wink and saves them.
-4. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
-5. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
+1. Download LiberoScroller for your computer from the [latest release](https://github.com/IsaMaharramov/Libero/releases/latest) and start it, as [the first start](#the-first-start) describes for Windows, Linux and macOS.
+2. Sit facing the camera and keep your eyes open for a moment while it calibrates. On the first start a short setup follows: wink three times when the preview asks, the way you will wink to scroll. It fits the eye and wink settings to how you wink and saves them.
+3. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
+4. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
 
 | Winks | Command |
 | --- | --- |
@@ -30,21 +29,26 @@ The bottom-right corner shows the camera's frame rate. It turns amber below 15 f
 
 If the camera drops out, for example when the computer wakes from sleep or another app takes it, the preview says so and LiberoScroller reconnects by itself. On Windows, starting it a second time brings the running window to the front.
 
-To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` and put a shortcut to `liberoscroller.exe` in the folder that opens.
+### The first start
 
-### Linux and macOS
+**Windows 10 or later.** Unzip the `win64` zip into a folder you can change, such as Documents, so that `settings.yml` can be edited later, and run `liberoscroller.exe`. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**. To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` and put a shortcut to `liberoscroller.exe` in the folder that opens.
 
-There is no download for Linux or macOS yet: [build it](#linux-and-macos-1), then run `build/unix/src/liberoscroller`. Each needs a permission before it can scroll:
+**Linux on a 64-bit PC.** The `linux` download runs on Ubuntu 24.04, Debian 13, Fedora 40 and other distributions as recent, and uses the GTK 3 that most desktops have. LiberoScroller scrolls through a virtual mouse, which reaches apps under Wayland as well as X11, and needs access to `/dev/uinput` for it. Allow it for whoever is signed in, then restart the computer:
 
-- **Linux.** LiberoScroller scrolls through a virtual mouse, which reaches apps under Wayland as well as X11, and needs access to `/dev/uinput` for it. Allow it for whoever is signed in, then restart the computer:
+```sh
+echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-liberoscroller.rules
+```
 
-  ```sh
-  echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-liberoscroller.rules
-  ```
+Then unpack the download in your home folder and start the app from a terminal, which shows what went wrong if it cannot start:
 
-- **macOS.** The first start asks for Accessibility access. Allow LiberoScroller, or the terminal you start it from, in System Settings > Privacy & Security > Accessibility, then start it again. The camera asks the same way.
+```sh
+tar -xzf LiberoScroller-*-linux-x86_64.tar.gz
+LiberoScroller-*-linux-x86_64/liberoscroller
+```
 
-There is no settings window on these systems: pressing S opens `settings.yml` in your text editor, and the changes apply once you save.
+**macOS 14 or later on a Mac with Apple silicon.** Unzip the `macos` download and move LiberoScroller to Applications. Apple has not notarized the app, so the first time macOS says it cannot check it for malware: close the message, then choose **Open Anyway** in System Settings > Privacy & Security. LiberoScroller then asks for Accessibility access, which it needs to scroll: allow it in System Settings > Privacy & Security > Accessibility and open the app again. The camera asks the first time it starts.
+
+There is no settings window on Linux and macOS: pressing S opens `settings.yml` in your text editor, and the changes apply once you save.
 
 ## How it works
 
@@ -60,7 +64,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 
 ## Settings
 
-Press S in the preview to change the settings in a window, or edit `settings.yml`, which sits next to the executable. Times are in milliseconds. Changes apply a moment after you save, without a restart, and the eye calibration and a pause carry over. The window keeps the file's comments, and **Run setup** in it measures your winks again. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
+Press S in the preview to change the settings: in a window on Windows, and in `settings.yml` itself on Linux and macOS. The file sits next to the executable, and on macOS in `~/Library/Application Support/LiberoScroller`. Times are in milliseconds. Changes apply a moment after you save, without a restart, and the eye calibration and a pause carry over. The window keeps the file's comments, and **Run setup** in it measures your winks again, as `run_setup: true` in the file does. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -112,13 +116,22 @@ brew install cmake ninja opencv googletest
 cmake --workflow --preset unix
 ```
 
-This builds in `build/unix` and runs the unit tests. The app, its models and `settings.yml` end up in `build/unix/src`.
+This builds in `build/unix` and runs the unit tests. The app ends up in `build/unix/src` with its models and `settings.yml`: `liberoscroller` on Linux, `LiberoScroller.app` on macOS.
+
+The downloads are built another way, with OpenCV from vcpkg linked into the app, so they run without OpenCV installed. That also needs `pkg-config`, and on Linux GTK 3 for building (`sudo apt install pkg-config libgtk-3-dev`):
+
+```sh
+export VCPKG_ROOT=/path/to/vcpkg
+cmake --workflow --preset linux   # or macos
+```
+
+The first run builds OpenCV, which takes a while; vcpkg caches it for later builds. The download ends up in `build/dist`.
 
 ## Continuous integration
 
-Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, then a Windows build that runs the unit tests and attaches the release zip to the run, and builds on Debian and macOS that run the tests as well. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
+Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, builds of the Windows, Linux and macOS downloads that each run the unit tests and attach the download to the run, and builds with Debian's OpenCV 4 and Homebrew's OpenCV 5, the way developers build it. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
 
-To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the zip and those notes.
+To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the three downloads, their SHA-256 checksums and those notes.
 
 ## Project layout
 
@@ -126,15 +139,16 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 | --- | --- |
 | `src/core` | Eye measurement, calibration, the setup, wink counting, the commands they make, where to look for the face, and reading and saving settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
-| `src/platform` | Mouse and keyboard input, file paths and windows on each OS, and the Windows settings window and version resource |
+| `src/platform` | Mouse and keyboard input, file paths and windows on each OS, the Windows settings window and version resource, and the macOS Info.plist and icon |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
-| `.github` | CI workflow, Dependabot settings, issue forms and the pull request template |
+| `cmake` | Packaging, and for vcpkg the port that uses the system's GTK on Linux and the triplet for macOS |
+| `.github` | CI workflow and its problem matchers, Dependabot settings, issue forms and the pull request template |
 
 ## Limitations
 
-- Downloads are for Windows only. On Linux and macOS you build it yourself, settings are edited in the file, and on Linux the preview cannot stay above other windows.
+- The Linux download is for 64-bit PCs and the macOS one for Macs with Apple silicon; on others, build it yourself. Settings on Linux and macOS are edited in the file, and on Linux the preview cannot stay above other windows.
 - Tracking needs even light. A bright window behind you or a dark room makes it unreliable.
 - Looking far down narrows the eyes and can count as closing them. With `show_eye_openness: true` you can see how far the bars drop, then set `eye_close_ratio` below that.
 - Two natural blinks in a row can now and then scroll down. If that happens often, set `count_blinks: false` so only winks with one eye count, or raise the counts in `settings.yml`, for example to 3, 4 and 5.

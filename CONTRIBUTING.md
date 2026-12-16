@@ -14,11 +14,11 @@ Open an issue with the bug report form. Tracking depends a lot on light, the cam
 cmake --workflow --preset test
 ```
 
-builds everything and runs the unit tests. To try a change with a camera, run `build\windows\src\Debug\liberoscroller.exe`; the models and `settings.yml` are copied next to it. On Linux and macOS, `cmake --workflow --preset unix` does the same, and the app is `build/unix/src/liberoscroller`.
+builds everything and runs the unit tests. To try a change with a camera, run `build\windows\src\Debug\liberoscroller.exe`; the models and `settings.yml` are copied next to it. On Linux and macOS, `cmake --workflow --preset unix` does the same, and the app is `build/unix/src/liberoscroller`, or `LiberoScroller.app` there on macOS.
 
 ## Making a change
 
-- Keep camera, window and OS code out of `src/core`, and code for one OS in its own file under `src/platform`. Everything there is plain logic covered by unit tests, and a change to it should come with a test.
+- Keep camera, window and OS code out of `src/core`: everything there is plain logic covered by unit tests, and a change to it should come with a test. Code for one OS goes in its own file under `src/platform`.
 - Format the code with clang-format 19 and the repository's `.clang-format`. CI fails on any difference:
 
   ```powershell

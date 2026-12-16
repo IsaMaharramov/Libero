@@ -4,8 +4,13 @@
 
 ### Added
 
-- LiberoScroller runs on Linux and macOS. On Linux it scrolls through a virtual mouse, which reaches apps under Wayland as well as X11 once `/dev/uinput` is allowed; on macOS it asks for Accessibility access. Pressing S opens `settings.yml` in a text editor there. There are no downloads for them yet: the README explains how to build and set up.
-- CI builds and tests on Debian 13 and macOS as well.
+- LiberoScroller runs on Linux and macOS, and releases have a download for each: an archive for 64-bit Linux, and an app for Macs with Apple silicon. On Linux it scrolls through a virtual mouse, which reaches apps under Wayland as well as X11 once `/dev/uinput` is allowed; on macOS it asks for Accessibility access. Pressing S opens `settings.yml` in a text editor there. The README explains the first start on each system.
+- CI builds, tests and packages the app on Windows, Linux and macOS, and builds it with the OpenCV of Debian 13 and Homebrew as well. Compiler errors and failing tests show next to the code in pull requests.
+
+### Fixed
+
+- The CI badge no longer turns red when a push replaces a run that was still waiting for an earlier one.
+- Settings load with OpenCV 5, which Homebrew now installs. It reads `true` and `false` as 1 and 0, so an app built on macOS as the README describes refused its own `settings.yml`.
 
 ## 3.6.0 (2026-12-17)
 

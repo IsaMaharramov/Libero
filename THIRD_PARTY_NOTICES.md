@@ -22,4 +22,4 @@ Pre-trained LBF facial landmark model from [kurnianggoro/GSOC2017](https://githu
 
 ## OpenCV and its dependencies
 
-Release builds include OpenCV (Apache License 2.0) and the libraries it depends on, such as zlib, libpng, libjpeg-turbo, libwebp, libtiff, Protocol Buffers and Abseil. Their license texts are in the `licenses` folder of each release.
+Release builds include OpenCV (Apache License 2.0) and the libraries it depends on, such as zlib, libpng, libjpeg-turbo, libwebp, libtiff, Protocol Buffers and Abseil. Their license texts are in the `licenses` folder of each release. On Linux the app uses the system's GTK, which the download does not include.
