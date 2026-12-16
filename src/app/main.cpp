@@ -17,8 +17,7 @@ int main()
         }
         libero::platform::prepareInput();
 
-        const auto appDir = libero::platform::executableDir();
-        libero::App app(appDir / "settings.yml", appDir / "models");
+        libero::App app(libero::platform::settingsFile(), libero::platform::resourceDir() / "models");
         app.run();
         return 0;
     }

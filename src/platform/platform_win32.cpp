@@ -26,7 +26,8 @@ HWND findPreview(const std::string& title)
     return FindWindowA("Main HighGUI class", title.c_str());
 }
 
-std::filesystem::path executableDir()
+// Everything ships next to the executable.
+std::filesystem::path resourceDir()
 {
     std::wstring path(MAX_PATH, L'\0');
     for (;;)
@@ -39,6 +40,11 @@ std::filesystem::path executableDir()
         }
         path.resize(path.size() * 2);
     }
+}
+
+std::filesystem::path settingsFile()
+{
+    return resourceDir() / "settings.yml";
 }
 
 // SendInput needs no setup.

@@ -1,9 +1,11 @@
 #include "platform/platform.hpp"
 
 #include <ApplicationServices/ApplicationServices.h>
+#include <CoreFoundation/CoreFoundation.h>
 #include <mach-o/dyld.h>
 
 #include <cstdint>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 
@@ -32,8 +34,6 @@ void post(CGEventRef event)
     CFRelease(event);
 }
 
-} // namespace
-
 std::filesystem::path executableDir()
 {
     std::uint32_t size = 0;
@@ -41,6 +41,41 @@ std::filesystem::path executableDir()
     std::string path(size, '\0');
     _NSGetExecutablePath(path.data(), &size);
     return std::filesystem::canonical(path.c_str()).parent_path();
+}
+
+} // namespace
+
+// The app is a bundle, with the executable in Contents/MacOS and what ships with
+// it in Contents/Resources.
+std::filesystem::path resourceDir()
+{
+    return executableDir().parent_path() / "Resources";
+}
+
+std::filesystem::path settingsFile()
+{
+    const char* home = std::getenv("HOME");
+    if (!home)
+        throw std::runtime_error("HOME is not set, so there is no place for the settings.");
+    const auto file = std::filesystem::path(home) / "Library/Application Support/LiberoScroller/settings.yml";
+    if (!std::filesystem::exists(file))
+    {
+        std::filesystem::create_directories(file.parent_path());
+        std::filesystem::copy_file(resourceDir() / "settings.yml", file);
+    }
+    return file;
+}
+
+// An app opened from Finder has no terminal to print to, so the message shows in
+// an alert.
+void showError(const std::string& message)
+{
+    const CFStringRef text =
+        CFStringCreateWithCString(kCFAllocatorDefault, message.c_str(), kCFStringEncodingUTF8);
+    CFUserNotificationDisplayAlert(0, kCFUserNotificationStopAlertLevel, nullptr, nullptr, nullptr,
+                                   CFSTR("LiberoScroller"), text, nullptr, nullptr, nullptr, nullptr);
+    if (text)
+        CFRelease(text);
 }
 
 void prepareInput()

@@ -9,7 +9,14 @@
 namespace libero::platform
 {
 
-std::filesystem::path executableDir();
+// The folder of the files that ship with the app: the models and the default
+// settings.
+std::filesystem::path resourceDir();
+
+// The settings file the user edits, which on Windows and Linux is the one in
+// resourceDir(). An app bundle on macOS has to stay as it was signed, so there it
+// is in Application Support, copied from the default on the first start.
+std::filesystem::path settingsFile();
 
 // Gets the OS ready to take the app's scrolling. Throws, saying what the user can
 // do, if it will not, for example because a permission is missing.

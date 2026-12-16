@@ -7,6 +7,7 @@
 
 #include <cerrno>
 #include <cstring>
+#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -94,9 +95,21 @@ void turn(int units, int notches)
 
 } // namespace
 
-std::filesystem::path executableDir()
+// Everything ships next to the executable.
+std::filesystem::path resourceDir()
 {
     return std::filesystem::read_symlink("/proc/self/exe").parent_path();
+}
+
+std::filesystem::path settingsFile()
+{
+    return resourceDir() / "settings.yml";
+}
+
+// The README starts the app from a terminal, where the message shows.
+void showError(const std::string& message)
+{
+    std::cerr << message << '\n';
 }
 
 void prepareInput()

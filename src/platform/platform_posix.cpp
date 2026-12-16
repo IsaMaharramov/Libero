@@ -1,5 +1,5 @@
-// What Linux and macOS share. Input and file paths differ between them and live
-// in platform_linux.cpp and platform_macos.cpp.
+// What Linux and macOS share. Input, file paths and error messages differ between
+// them and live in platform_linux.cpp and platform_macos.cpp.
 
 #include "platform/platform.hpp"
 
@@ -12,11 +12,6 @@
 
 namespace libero::platform
 {
-
-void showError(const std::string& message)
-{
-    std::cerr << message << '\n';
-}
 
 bool firstInstance()
 {

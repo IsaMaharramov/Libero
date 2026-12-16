@@ -53,20 +53,42 @@ if(WIN32)
     target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
     target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(liberoscroller PRIVATE user32)
+elseif(APPLE)
+    target_sources(liberoscroller PRIVATE
+        platform/platform_macos.cpp
+        platform/platform_posix.cpp
+        platform/settings_editor_posix.cpp
+        platform/liberoscroller.icns
+    )
+    target_link_libraries(liberoscroller PRIVATE "-framework ApplicationServices" "-framework CoreFoundation")
+    # An app bundle, which gives the app its name and icon, and the reason it asks
+    # for the camera.
+    set_target_properties(liberoscroller PROPERTIES
+        MACOSX_BUNDLE ON
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/platform/Info.plist.in"
+        OUTPUT_NAME LiberoScroller
+    )
+    # macOS reads icons only in its own format. liberoscroller.icns holds the
+    # images of liberoscroller.ico.
+    set_source_files_properties(platform/liberoscroller.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 else()
-    target_sources(liberoscroller PRIVATE platform/platform_posix.cpp platform/settings_editor_posix.cpp)
-    if(APPLE)
-        target_sources(liberoscroller PRIVATE platform/platform_macos.cpp)
-        target_link_libraries(liberoscroller PRIVATE "-framework ApplicationServices")
-    else()
-        target_sources(liberoscroller PRIVATE platform/platform_linux.cpp)
-    endif()
+    target_sources(liberoscroller PRIVATE
+        platform/platform_linux.cpp
+        platform/platform_posix.cpp
+        platform/settings_editor_posix.cpp
+    )
 endif()
 
+# The models and the default settings go next to the executable, or into the
+# Resources of the macOS bundle.
+if(APPLE)
+    set(resource_dir "$<TARGET_BUNDLE_CONTENT_DIR:liberoscroller>/Resources")
+else()
+    set(resource_dir "$<TARGET_FILE_DIR:liberoscroller>")
+endif()
 add_custom_command(TARGET liberoscroller POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-            "${PROJECT_SOURCE_DIR}/models" "$<TARGET_FILE_DIR:liberoscroller>/models"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/models" "${resource_dir}/models"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "${PROJECT_SOURCE_DIR}/config/settings.yml" "$<TARGET_FILE_DIR:liberoscroller>"
+            "${PROJECT_SOURCE_DIR}/config/settings.yml" "${resource_dir}/settings.yml"
     VERBATIM
 )
