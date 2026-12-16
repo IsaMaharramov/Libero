@@ -1,0 +1,133 @@
+#include "app/painter.hpp"
+
+#include <opencv2/imgproc.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <sstream>
+
+namespace libero
+{
+namespace
+{
+
+constexpr int kFont = cv::FONT_HERSHEY_SIMPLEX;
+const cv::Scalar kWhite{255, 255, 255};
+const cv::Scalar kBlack{0, 0, 0};
+const cv::Scalar kGreen{90, 210, 90};
+const cv::Scalar kAmber{0, 190, 255};
+
+// Sizes in logical pixels, which a screen set above 100% draws with more pixels.
+constexpr double kMargin = 10;
+constexpr double kStatusBaseline = 28;
+constexpr double kLargeText = 0.7; // font scale
+constexpr double kSmallText = 0.5;
+constexpr double kSmallLineHeight = 20;
+constexpr double kStroke = 2;
+constexpr double kEyeDotRadius = 2;
+constexpr double kMeterWidth = 8;
+constexpr double kMeterGap = 6;
+constexpr double kMeterTop = 44;
+constexpr double kMarkOverhang = 3;
+// A share of the image height, so the meters fit any preview size.
+constexpr double kMeterHeight = 0.3;
+// The top of a meter stands for this share of the eye's open value.
+constexpr double kMeterRange = 1.25;
+
+// Below this rate a quick wink can fall between frames and be missed.
+constexpr long kLowFrameRate = 15;
+
+} // namespace
+
+void Painter::drawText(const PreviewText& text, double fps)
+{
+    const int margin = px(kMargin);
+    drawLine(text.status, {margin, px(kStatusBaseline)}, kLargeText, image_.cols - 2 * margin, kWhite);
+
+    int y = image_.rows - margin;
+    int helpWidth = image_.cols - 2 * margin;
+    if (const long shown = std::lround(fps); shown > 0)
+    {
+        const std::string rate = std::to_string(shown) + " fps";
+        const int width = lineWidth(rate, kSmallText);
+        drawLine(rate, {image_.cols - margin - width, y}, kSmallText, width,
+                 shown < kLowFrameRate ? kAmber : kWhite);
+        helpWidth -= width + margin;
+    }
+    const std::vector<std::string> lines = wrap(text.help, kSmallText, helpWidth);
+    for (auto line = lines.rbegin(); line != lines.rend(); ++line, y -= px(kSmallLineHeight))
+        drawLine(*line, {margin, y}, kSmallText, helpWidth, kWhite);
+}
+
+void Painter::drawEyes(const Landmarks& landmarks, const EyePair& eyes, double frameScale)
+{
+    for (std::size_t eye = 0; eye < kEyeCount; ++eye)
+    {
+        const cv::Scalar color = eyes.closed(eye) ? kAmber : kGreen;
+        for (std::size_t i = 0; i < kPointsPerEye; ++i)
+            cv::circle(image_, landmarks[kEyeBegins[eye] + i] * frameScale, px(kEyeDotRadius), color,
+                       cv::FILLED, cv::LINE_AA);
+    }
+}
+
+void Painter::drawOpenness(const EyePair& eyes)
+{
+    const int width = px(kMeterWidth);
+    const int gap = px(kMeterGap);
+    const int top = px(kMeterTop);
+    const int height = std::max(1, cvRound(image_.rows * kMeterHeight));
+    const auto levelOf = [&](double share) {
+        return top + height - cvRound(height * std::clamp(share / kMeterRange, 0.0, 1.0));
+    };
+
+    int left = image_.cols - px(kMargin) - static_cast<int>(kEyeCount) * (width + gap) + gap;
+    for (std::size_t eye = 0; eye < kEyeCount; ++eye, left += width + gap)
+    {
+        cv::rectangle(image_, cv::Rect(left, top, width, height), kBlack, cv::FILLED);
+        const int level = levelOf(eyes.openness(eye));
+        cv::rectangle(image_, cv::Rect(left, level, width, top + height - level),
+                      eyes.closed(eye) ? kAmber : kGreen, cv::FILLED);
+        for (const double ratio : {eyes.thresholds().closeRatio, eyes.thresholds().openRatio})
+        {
+            const int y = levelOf(ratio);
+            cv::line(image_, {left - px(kMarkOverhang), y}, {left + width + px(kMarkOverhang), y}, kWhite,
+                     px(1));
+        }
+    }
+}
+
+int Painter::px(double logical) const
+{
+    return std::max(1, cvRound(logical * scale_));
+}
+
+int Painter::lineWidth(const std::string& line, double size) const
+{
+    int baseline = 0;
+    return cv::getTextSize(line, kFont, size * scale_, px(kStroke), &baseline).width;
+}
+
+std::vector<std::string> Painter::wrap(const std::string& text, double size, int maxWidth) const
+{
+    std::vector<std::string> lines;
+    std::istringstream words(text);
+    for (std::string word; words >> word;)
+    {
+        if (!lines.empty() && lineWidth(lines.back() + ' ' + word, size) <= maxWidth)
+            lines.back() += ' ' + word;
+        else
+            lines.push_back(word);
+    }
+    return lines;
+}
+
+void Painter::drawLine(const std::string& line, cv::Point origin, double size, int maxWidth,
+                       const cv::Scalar& color)
+{
+    const double fit = std::min(1.0, static_cast<double>(maxWidth) / lineWidth(line, size));
+    const double fontScale = size * scale_ * fit;
+    cv::putText(image_, line, origin, kFont, fontScale, kBlack, 2 * px(kStroke), cv::LINE_AA);
+    cv::putText(image_, line, origin, kFont, fontScale, color, px(kStroke), cv::LINE_AA);
+}
+
+} // namespace libero

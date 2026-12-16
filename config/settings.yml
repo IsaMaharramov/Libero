@@ -40,3 +40,8 @@ always_on_top: true
 # and as open again above the second share.
 eye_close_ratio: 0.65
 eye_open_ratio: 0.80
+
+# Show a bar for each eye at the preview's right edge, filled to how open the eye
+# is. The lower mark is eye_close_ratio and the upper one eye_open_ratio, so you
+# can see where your eyes fall while you tune those two.
+show_eye_openness: false

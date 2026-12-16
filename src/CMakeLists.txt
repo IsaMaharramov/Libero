@@ -23,6 +23,7 @@ add_executable(liberoscroller WIN32
     app/app.cpp
     app/camera.cpp
     app/face_tracker.cpp
+    app/painter.cpp
     app/preview.cpp
     app/preview_text.cpp
     platform/platform_win32.cpp

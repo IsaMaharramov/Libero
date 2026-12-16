@@ -125,6 +125,7 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
         .lastCommand = now - lastCommandAt_ < kCommandShownFor ? lastCommand_ : Command::None,
         .fps = frameRate_.fps(),
         .notice = notice(now),
+        .showEyeOpenness = settings_.showEyeOpenness,
     };
     previewSize_ = {settings_.previewWidth, settings_.previewWidth * frame.rows / frame.cols};
     return renderPreview(frame, settings_.previewWidth, scale, state);

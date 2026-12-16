@@ -21,6 +21,7 @@ struct PreviewState
     Command lastCommand; // the command that just ran, while it is still shown
     double fps;
     std::string_view notice; // shown in place of the help, such as a settings error
+    bool showEyeOpenness = false;
 };
 
 // The preview's text: the status at the top and help at the bottom.
