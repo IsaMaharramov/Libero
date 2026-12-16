@@ -1,7 +1,11 @@
 #include "app/preview_text.hpp"
 
+#include <chrono>
+#include <format>
+#include <initializer_list>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace libero
 {
@@ -12,7 +16,14 @@ namespace
 // far darker than that means the room is too dark for the camera.
 constexpr double kDarkImage = 50;
 
-std::string commandName(Command command, bool paused)
+// Tenths below ten seconds, where they make a difference, such as "6.4 s".
+std::string seconds(std::chrono::milliseconds time)
+{
+    const double count = std::chrono::duration<double>(time).count();
+    return count < 10 ? std::format("{:.1f} s", count) : std::format("{:.0f} s", count);
+}
+
+std::string commandName(Command command, const WinkCounter& winks)
 {
     switch (command)
     {
@@ -21,23 +32,36 @@ std::string commandName(Command command, bool paused)
     case Command::ScrollUp:
         return "scroll up";
     case Command::TogglePause:
-        return paused ? "resume" : "pause";
+        return winks.paused() ? "resume" : "pause";
+    case Command::ToggleAutoScroll:
+        return winks.autoScrolling() ? "stop" : "auto-scroll";
+    case Command::Faster:
+        return "faster";
+    case Command::Slower:
+        return "slower";
     case Command::None:
         break;
     }
     return {};
 }
 
-std::string doneText(Command command, bool paused)
+std::string doneText(const PreviewState& state)
 {
-    switch (command)
+    switch (state.lastCommand)
     {
     case Command::ScrollDown:
         return "Scrolled down";
     case Command::ScrollUp:
         return "Scrolled up";
     case Command::TogglePause:
-        return paused ? "Paused" : "Resumed";
+        return state.winks.paused() ? "Paused" : "Resumed";
+    case Command::ToggleAutoScroll:
+        // Once started, the usual status names the pace.
+        return state.winks.autoScrolling() ? "" : "Stopped scrolling";
+    case Command::Faster:
+        return "Faster: every " + seconds(state.autoScrollInterval);
+    case Command::Slower:
+        return "Slower: every " + seconds(state.autoScrollInterval);
     case Command::None:
         break;
     }
@@ -52,14 +76,26 @@ std::string statusText(const PreviewState& state)
     const WinkCounter& winks = state.winks;
     if (winks.count() == 0)
     {
-        if (std::string done = doneText(state.lastCommand, winks.paused()); !done.empty())
+        if (std::string done = doneText(state); !done.empty())
             return done;
-        return winks.paused() ? "Paused" : "Ready";
+        if (winks.paused())
+            return "Paused";
+        return winks.autoScrolling() ? "Scrolling every " + seconds(state.autoScrollInterval) : "Ready";
     }
 
     std::string text = std::to_string(winks.count()) + (winks.count() == 1 ? " wink" : " winks");
-    if (const std::string name = commandName(winks.pending(), winks.paused()); !name.empty())
+    if (const std::string name = commandName(winks.pending(), winks); !name.empty())
         text += ": " + name;
+    return text;
+}
+
+// "2 down, 3 up" from each wink count and what it does.
+std::string winkList(std::initializer_list<std::pair<int, std::string_view>> commands)
+{
+    std::string text;
+    for (const auto& [count, name] : commands)
+        text += std::to_string(count) + ' ' + std::string(name) + ", ";
+    text.resize(text.size() - 2);
     return text;
 }
 
@@ -68,8 +104,15 @@ std::string helpText(const WinkCounter& winks)
     const WinkRules& rules = winks.rules();
     if (winks.paused())
         return "Wink " + std::to_string(rules.togglePause) + " times to resume";
-    return "Winks: " + std::to_string(rules.scrollDown) + " down, " + std::to_string(rules.scrollUp) +
-           " up, " + std::to_string(rules.togglePause) + " pause";
+    if (winks.autoScrolling())
+        return winkList({{rules.scrollDown, "faster"},
+                         {rules.scrollUp, "slower"},
+                         {rules.togglePause, "pause"},
+                         {rules.autoScroll, "stop"}});
+    return winkList({{rules.scrollDown, "down"},
+                     {rules.scrollUp, "up"},
+                     {rules.togglePause, "pause"},
+                     {rules.autoScroll, "auto-scroll"}});
 }
 
 PreviewText trackingText(const PreviewState& state, double brightness)

@@ -37,6 +37,31 @@ constexpr double kMeterRange = 1.25;
 // Below this rate a quick wink can fall between frames and be missed.
 constexpr long kLowFrameRate = 15;
 
+std::vector<std::string> wordsOf(const std::string& text)
+{
+    std::istringstream stream(text);
+    std::vector<std::string> words;
+    for (std::string word; stream >> word;)
+        words.push_back(word);
+    return words;
+}
+
+// The text cut after each comma: "2 down, 3 up" gives "2 down," and "3 up".
+std::vector<std::string> phrasesOf(const std::string& text)
+{
+    std::vector<std::string> phrases;
+    bool open = false; // whether the last phrase goes on
+    for (const std::string& word : wordsOf(text))
+    {
+        if (open)
+            phrases.back() += ' ' + word;
+        else
+            phrases.push_back(word);
+        open = !word.ends_with(',');
+    }
+    return phrases;
+}
+
 } // namespace
 
 void Painter::drawText(const PreviewText& text, double fps)
@@ -110,13 +135,19 @@ int Painter::lineWidth(const std::string& line, double size) const
 std::vector<std::string> Painter::wrap(const std::string& text, double size, int maxWidth) const
 {
     std::vector<std::string> lines;
-    std::istringstream words(text);
-    for (std::string word; words >> word;)
-    {
-        if (!lines.empty() && lineWidth(lines.back() + ' ' + word, size) <= maxWidth)
-            lines.back() += ' ' + word;
+    const auto fits = [&](const std::string& line) { return lineWidth(line, size) <= maxWidth; };
+    const auto add = [&](const std::string& piece) {
+        if (!lines.empty() && fits(lines.back() + ' ' + piece))
+            lines.back() += ' ' + piece;
         else
-            lines.push_back(word);
+            lines.push_back(piece);
+    };
+    for (const std::string& phrase : phrasesOf(text))
+    {
+        if (fits(phrase))
+            add(phrase);
+        else
+            std::ranges::for_each(wordsOf(phrase), add);
     }
     return lines;
 }

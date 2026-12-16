@@ -6,6 +6,7 @@
 
 #include <opencv2/core.hpp>
 
+#include <chrono>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -22,6 +23,7 @@ struct PreviewState
     double fps;
     std::string_view notice; // shown in place of the help, such as a settings error
     bool showEyeOpenness = false;
+    std::chrono::milliseconds autoScrollInterval{}; // the pace of scrolling on its own
 };
 
 // The preview's text: the status at the top and help at the bottom.

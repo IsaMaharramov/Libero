@@ -48,14 +48,14 @@ std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landma
     return eyeAspectRatios(*landmarks);
 }
 
-// The wheel scrolls the window under the mouse pointer, the Page keys the window
-// with the keyboard focus.
-void scroll(bool up, const Settings& settings)
+// A page with scroll_by_page, else `notches` of the wheel. The wheel scrolls the
+// window under the mouse pointer, the Page keys the window with the keyboard focus.
+void scroll(bool up, int notches, const Settings& settings)
 {
     if (settings.scrollByPage)
         platform::pressKey(up ? platform::Key::PageUp : platform::Key::PageDown);
     else
-        platform::scrollWheel(up ? settings.scrollNotches : -settings.scrollNotches);
+        platform::scrollWheel(up ? notches : -notches);
 }
 
 } // namespace
@@ -117,6 +117,10 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
     cv::flip(frame, frame, 1);
     const auto landmarks = tracker.track(frame, now);
     execute(controller_.update(measureEyes(landmarks), now), now);
+    // A step of scrolling on its own is one notch, so the text moves a little at a
+    // time and stays easy to follow, or one page with scroll_by_page.
+    if (controller_.autoScrollStepDue())
+        scroll(false, 1, settings_);
 
     const PreviewState state{
         .landmarks = landmarks,
@@ -126,6 +130,7 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
         .fps = frameRate_.fps(),
         .notice = notice(now),
         .showEyeOpenness = settings_.showEyeOpenness,
+        .autoScrollInterval = controller_.autoScroll().interval(),
     };
     previewSize_ = {settings_.previewWidth, settings_.previewWidth * frame.rows / frame.cols};
     return renderPreview(frame, settings_.previewWidth, scale, state);
@@ -145,7 +150,7 @@ void App::execute(Command command, Clock::time_point now)
     lastCommand_ = command;
     lastCommandAt_ = now;
     if (command == Command::ScrollDown || command == Command::ScrollUp)
-        scroll(command == Command::ScrollUp, settings_);
+        scroll(command == Command::ScrollUp, settings_.scrollNotches, settings_);
 }
 
 void App::reloadSettings(Clock::time_point now)

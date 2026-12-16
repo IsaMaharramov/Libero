@@ -36,8 +36,10 @@ class Painter
     // Pixels for a size in logical pixels, at least one.
     int px(double logical) const;
     int lineWidth(const std::string& line, double size) const;
-    // Splits `text` at spaces into lines that fit `maxWidth` pixels. A word too
-    // long for a line of its own is shrunk when drawn.
+    // Splits `text` into lines that fit `maxWidth` pixels. Lines break after a
+    // comma where they can, which keeps a count with its command in "2 down,
+    // 3 up", and else between words. A word too long for a line of its own is
+    // shrunk when drawn.
     std::vector<std::string> wrap(const std::string& text, double size, int maxWidth) const;
     // Text with a dark outline, shrunk if needed to fit `maxWidth` pixels.
     void drawLine(const std::string& line, cv::Point origin, double size, int maxWidth,

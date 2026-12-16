@@ -22,7 +22,8 @@ class PreviewTextTest : public ::testing::Test
                                  .winks = winks_,
                                  .lastCommand = lastCommand_,
                                  .fps = 30.0,
-                                 .notice = notice_};
+                                 .notice = notice_,
+                                 .autoScrollInterval = autoScrollInterval_};
         return describe(state, brightness);
     }
 
@@ -53,6 +54,7 @@ class PreviewTextTest : public ::testing::Test
     WinkCounter winks_;
     Command lastCommand_ = Command::None;
     std::string notice_;
+    std::chrono::milliseconds autoScrollInterval_ = 8s;
     // A real clock reads long after its epoch.
     Clock::time_point now_ = Clock::time_point{} + 1h;
 };
@@ -80,7 +82,7 @@ TEST_F(PreviewTextTest, ListsTheCommandsOnceReady)
 {
     calibrate();
     EXPECT_EQ(shown().status, "Ready");
-    EXPECT_EQ(shown().help, "Winks: 2 down, 3 up, 4 pause");
+    EXPECT_EQ(shown().help, "2 down, 3 up, 4 pause, 5 auto-scroll");
 }
 
 TEST_F(PreviewTextTest, NamesTheCommandTheWinksSoFarWillRun)
@@ -104,6 +106,43 @@ TEST_F(PreviewTextTest, TellsHowToResumeWhilePaused)
     feed(false, 1s);
     EXPECT_EQ(shown().status, "Paused");
     EXPECT_EQ(shown().help, "Wink 4 times to resume");
+}
+
+TEST_F(PreviewTextTest, NamesThePaceWhileScrollingOnItsOwn)
+{
+    calibrate();
+    wink(5);
+    feed(false, 1s);
+    EXPECT_EQ(shown().status, "Scrolling every 8.0 s");
+    EXPECT_EQ(shown().help, "2 faster, 3 slower, 4 pause, 5 stop");
+
+    wink(2);
+    EXPECT_EQ(shown().status, "2 winks: faster");
+}
+
+TEST_F(PreviewTextTest, NamesTheNewPace)
+{
+    calibrate();
+    wink(5);
+    feed(false, 1s);
+    lastCommand_ = Command::Faster;
+    autoScrollInterval_ = 6400ms;
+    EXPECT_EQ(shown().status, "Faster: every 6.4 s");
+
+    lastCommand_ = Command::Slower;
+    autoScrollInterval_ = 12400ms;
+    EXPECT_EQ(shown().status, "Slower: every 12 s");
+}
+
+TEST_F(PreviewTextTest, SaysWhenScrollingOnItsOwnStops)
+{
+    calibrate();
+    wink(5);
+    feed(false, 1s);
+    wink(5);
+    feed(false, 1s);
+    lastCommand_ = Command::ToggleAutoScroll;
+    EXPECT_EQ(shown().status, "Stopped scrolling");
 }
 
 TEST_F(PreviewTextTest, ShowsANoticeInPlaceOfTheHelp)
