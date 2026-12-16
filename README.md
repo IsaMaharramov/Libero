@@ -17,8 +17,11 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 | 2 | scroll down |
 | 3 | scroll up |
 | 4 | pause or resume |
+| 5 | scroll down on its own, or stop |
 
 A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. If you can wink and natural blinks still run commands now and then, set `count_blinks: false` in `settings.yml`: then only winks with one eye count. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
+
+Five winks start scrolling on its own, so a long page can be read without winking for every move: the page moves down a notch every 8 seconds. While it runs, two winks make it faster and three slower, five winks stop it, and the preview shows the time between steps. It waits while you look away or close your eyes, and a pause stops it. With `scroll_by_page: true` each step is a whole page, so set `auto_scroll_interval_ms` to about the time you need to read one.
 
 The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed, and the whole image turns grey while paused. When it cannot find your face, it says what may help, such as turning on a light. Press Esc or close the window to quit.
 
@@ -50,11 +53,13 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 | `scroll_down_winks` | `2` | Winks that scroll down |
 | `scroll_up_winks` | `3` | Winks that scroll up |
 | `pause_winks` | `4` | Winks that pause or resume |
+| `auto_scroll_winks` | `5` | Winks that start or stop scrolling on its own |
 | `count_blinks` | `true` | Count a blink with both eyes as a wink. With `false`, only winks with one eye count |
 | `wink_gap_ms` | `700` | How long the eyes stay open before the winks are counted |
 | `longest_wink_ms` | `1000` | Closing the eyes for longer than this cancels the count |
 | `scroll_notches` | `3` | Mouse-wheel notches per scroll |
 | `scroll_by_page` | `false` | Press Page Down and Page Up instead, to move a whole screen at a time. The keys go to the window you last clicked, the wheel to the window under the pointer |
+| `auto_scroll_interval_ms` | `8000` | Time between two steps of scrolling on its own, each a notch or, with `scroll_by_page`, a page. Winks change it while it runs |
 | `preview_width` | `400` | Preview window width in pixels |
 | `always_on_top` | `true` | Keep the preview above other windows |
 | `eye_close_ratio` | `0.65` | An eye counts as closed below this share of its open value |
