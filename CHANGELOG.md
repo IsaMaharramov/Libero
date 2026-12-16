@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A short setup on the first start asks you to wink three times, then fits `eye_close_ratio`, `eye_open_ratio`, `wink_gap_ms` and `longest_wink_ms` to how far your winks close your eyes and how long they and the gaps between them last, and saves them. `run_setup: true`, or **Run setup** in the settings window, runs it again.
+- Press S in the preview to change the settings in a window, so a helper no longer has to edit `settings.yml`. Saving changes only the values in the file and keeps its comments. If a value is wrong, the window says why and puts the cursor in that field.
+- Scrolling on its own glides: the wheel turns a little at a time, so text in a browser moves smoothly instead of jumping a notch every few seconds. If an app does not move at all then, `smooth_auto_scroll: false` turns the wheel a whole notch at a time again.
+
+### Changed
+
+- Faces are found with YuNet, a small face detection network from the OpenCV model zoo, instead of a Haar cascade. It keeps finding a face that is close to the camera, turned or dimly lit, which the cascade often lost, and it does not take other things for a face. It takes a few more milliseconds per frame. OpenCV is now built with its dnn module, so the first build after updating takes longer, and the zip is about 5 MB larger.
+- A `settings.yml` from an earlier version has no `run_setup` line, so the setup runs once after updating too and replaces the four settings it fits. To keep values you tuned by hand, add `run_setup: false` to the file first.
+- The preview names the pace of scrolling on its own per notch or page, such as "Scrolling: 8.0 s per notch".
+
 ## 3.5.0 (2026-12-16)
 
 ### Added

@@ -8,9 +8,10 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 ## Using it
 
 1. Download the zip from the [latest release](https://github.com/IsaMaharramov/Libero/releases/latest) and unzip it into a folder you can change, such as Documents, so that `settings.yml` can be edited later.
-2. Run `liberoscroller.exe` and sit facing the camera. Keep your eyes open for a moment while it calibrates. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
-3. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
-4. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
+2. Run `liberoscroller.exe` and sit facing the camera. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
+3. Keep your eyes open for a moment while it calibrates. On the first start a short setup follows: wink three times when the preview asks, the way you will wink to scroll. It fits the eye and wink settings to how you wink and saves them.
+4. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
+5. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
 
 | Winks | Command |
 | --- | --- |
@@ -21,9 +22,9 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 
 A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. If you can wink and natural blinks still run commands now and then, set `count_blinks: false` in `settings.yml`: then only winks with one eye count. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
 
-Five winks start scrolling on its own, so a long page can be read without winking for every move: the page moves down a notch every 8 seconds. While it runs, two winks make it faster and three slower, five winks stop it, and the preview shows the time between steps. It waits while you look away or close your eyes, and a pause stops it. With `scroll_by_page: true` each step is a whole page, so set `auto_scroll_interval_ms` to about the time you need to read one.
+Five winks start scrolling on its own, so a long page can be read without winking for every move: the page glides down by a notch every 8 seconds. While it runs, two winks make it faster and three slower, five winks stop it, and the preview shows the pace. It waits while you look away or close your eyes, and a pause stops it. With `scroll_by_page: true` it moves a whole page at a time instead, so set `auto_scroll_interval_ms` to about the time you need to read one.
 
-The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed, and the whole image turns grey while paused. When it cannot find your face, it says what may help, such as turning on a light. Press Esc or close the window to quit.
+The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed, and the whole image turns grey while paused. When it cannot find your face, it says what may help, such as turning on a light. Press S to open the settings, and Esc or close the window to quit.
 
 The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
 
@@ -33,10 +34,10 @@ To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` 
 
 ## How it works
 
-1. A Haar cascade finds the largest face in the camera frame. In the frames that follow it is first looked for around its last position, at about its last size, which takes a fraction of the time of searching the whole frame.
+1. YuNet, a small face detection network from the OpenCV model zoo, finds the largest face in the camera frame. In the frames that follow it is first looked for around its last position, at about its last size, which takes a fraction of the time of searching the whole frame.
 2. An LBF model fits 68 landmarks to that face.
 3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open each eye is.
-4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again.
+4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again. The setup places the threshold between how far your winks close your eyes and how open they stay otherwise.
 5. Quick closures are counted as winks. Once your eyes stay open, the count picks the command, so you always see the page move.
 
 $$\mathrm{EAR} = \frac{\lVert p_2 - p_6 \rVert + \lVert p_3 - p_5 \rVert}{2 \lVert p_1 - p_4 \rVert}$$
@@ -45,10 +46,11 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 
 ## Settings
 
-`settings.yml` sits next to the executable. Times are in milliseconds. Changes apply a moment after you save the file, without a restart, and the eye calibration and a pause carry over. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
+Press S in the preview to change the settings in a window, or edit `settings.yml`, which sits next to the executable. Times are in milliseconds. Changes apply a moment after you save, without a restart, and the eye calibration and a pause carry over. The window keeps the file's comments, and **Run setup** in it measures your winks again. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
+| `run_setup` | `true` | Run the setup now or on the next start. It fits `eye_close_ratio`, `eye_open_ratio`, `wink_gap_ms` and `longest_wink_ms` to how you wink, then sets this back to `false` |
 | `camera` | `0` | Webcam index |
 | `scroll_down_winks` | `2` | Winks that scroll down |
 | `scroll_up_winks` | `3` | Winks that scroll up |
@@ -59,7 +61,8 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 | `longest_wink_ms` | `1000` | Closing the eyes for longer than this cancels the count |
 | `scroll_notches` | `3` | Mouse-wheel notches per scroll |
 | `scroll_by_page` | `false` | Press Page Down and Page Up instead, to move a whole screen at a time. The keys go to the window you last clicked, the wheel to the window under the pointer |
-| `auto_scroll_interval_ms` | `8000` | Time between two steps of scrolling on its own, each a notch or, with `scroll_by_page`, a page. Winks change it while it runs |
+| `auto_scroll_interval_ms` | `8000` | Time to scroll a notch on its own or, with `scroll_by_page`, a page. Winks change it while it runs |
+| `smooth_auto_scroll` | `true` | Turn the wheel a little at a time while scrolling on its own, so text glides. Set to `false` if an app does not move then: the wheel turns a whole notch at a time |
 | `preview_width` | `400` | Preview window width in pixels |
 | `always_on_top` | `true` | Keep the preview above other windows |
 | `eye_close_ratio` | `0.65` | An eye counts as closed below this share of its open value |
@@ -90,9 +93,9 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 
 | Path | Contents |
 | --- | --- |
-| `src/core` | Eye measurement, calibration, wink counting, the commands they make, where to look for the face and settings. No camera or UI; covered by unit tests. |
+| `src/core` | Eye measurement, calibration, the setup, wink counting, the commands they make, where to look for the face, and reading and saving settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
-| `src/platform` | Windows mouse and keyboard input, file paths, windows and the version resource |
+| `src/platform` | Windows mouse and keyboard input, file paths, windows, the settings window and the version resource |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
