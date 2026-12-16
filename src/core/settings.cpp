@@ -39,10 +39,22 @@ void read(const cv::FileNode& node, double& value)
     value = static_cast<double>(node);
 }
 
-// OpenCV's YAML reader has no booleans, so true and false arrive as strings.
+// OpenCV's YAML reader has no booleans: OpenCV 4 reads true and false as text, and
+// OpenCV 5 as the numbers 1 and 0.
+std::string boolText(const cv::FileNode& node)
+{
+    if (node.isString())
+        return node.string();
+    if (node.isInt() && static_cast<int>(node) == 1)
+        return "true";
+    if (node.isInt() && static_cast<int>(node) == 0)
+        return "false";
+    return {};
+}
+
 void read(const cv::FileNode& node, bool& value)
 {
-    const std::string text = node.isString() ? node.string() : std::string();
+    const std::string text = boolText(node);
     check(text == "true" || text == "false", node.name() + " must be true or false");
     value = text == "true";
 }
@@ -101,7 +113,7 @@ std::string readError(const cv::Exception& error, const std::string& file)
             return "settings.yml line " + text.substr(start.size(), end - start.size()) + ": " +
                    text.substr(end + 3);
     }
-    // Without that line OpenCV cannot tell the format, and an empty file fails an
+    // Without that line OpenCV 4 cannot tell the format, and an empty file fails an
     // assertion.
     return "settings.yml: the first line must be %YAML:1.0";
 }

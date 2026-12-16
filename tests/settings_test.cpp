@@ -1,6 +1,7 @@
 #include "core/settings.hpp"
 
 #include <gtest/gtest.h>
+#include <opencv2/core/version.hpp>
 
 #include <exception>
 #include <filesystem>
@@ -73,6 +74,15 @@ TEST_F(SettingsTest, ReadsValues)
     EXPECT_FALSE(settings.smoothAutoScroll);
 }
 
+// OpenCV 5 hands true and false over as 1 and 0.
+TEST_F(SettingsTest, ReadsBooleansAsNumbers)
+{
+    const Settings settings = loadSettings(write("%YAML:1.0\nalways_on_top: 0\nscroll_by_page: 1\n"));
+
+    EXPECT_FALSE(settings.alwaysOnTop);
+    EXPECT_TRUE(settings.scrollByPage);
+}
+
 TEST_F(SettingsTest, NamesAnUnknownKey)
 {
     EXPECT_EQ(errorFor("%YAML:1.0\nscroll_notch: 5\n"), "settings.yml: unknown setting \"scroll_notch\"");
@@ -86,6 +96,7 @@ TEST_F(SettingsTest, NamesAValueOfTheWrongType)
               "settings.yml: eye_close_ratio must be a number");
     EXPECT_EQ(errorFor("%YAML:1.0\nalways_on_top: yes\n"),
               "settings.yml: always_on_top must be true or false");
+    EXPECT_EQ(errorFor("%YAML:1.0\nalways_on_top: 2\n"), "settings.yml: always_on_top must be true or false");
 }
 
 TEST_F(SettingsTest, RejectsASingleWinkCommand)
@@ -114,9 +125,14 @@ TEST_F(SettingsTest, RejectsATooShortGap)
     EXPECT_THROW(loadSettings(write("%YAML:1.0\nwink_gap_ms: 100\n")), std::invalid_argument);
 }
 
+// OpenCV 5 reads a file without the header as YAML, where OpenCV 4 cannot tell
+// the format. Neither reads an empty file.
 TEST_F(SettingsTest, ExplainsAMissingHeader)
 {
-    EXPECT_EQ(errorFor("camera: 1\n"), "settings.yml: the first line must be %YAML:1.0");
+    if constexpr (CV_VERSION_MAJOR < 5)
+    {
+        EXPECT_EQ(errorFor("camera: 1\n"), "settings.yml: the first line must be %YAML:1.0");
+    }
     EXPECT_EQ(errorFor(""), "settings.yml: the first line must be %YAML:1.0");
 }
 
