@@ -40,7 +40,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 
 ## Settings
 
-`settings.yml` sits next to the executable. Times are in milliseconds. A misspelt key or a value of the wrong type stops the app with a message that names it.
+`settings.yml` sits next to the executable. Times are in milliseconds. Changes apply a moment after you save the file, without a restart, and the eye calibration and a pause carry over. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 | `wink_gap_ms` | `700` | How long the eyes stay open before the winks are counted |
 | `longest_wink_ms` | `1000` | Closing the eyes for longer than this cancels the count |
 | `scroll_notches` | `3` | Mouse-wheel notches per scroll |
+| `scroll_by_page` | `false` | Press Page Down and Page Up instead, to move a whole screen at a time. The keys go to the window you last clicked, the wheel to the window under the pointer |
 | `preview_width` | `400` | Preview window width in pixels |
 | `always_on_top` | `true` | Keep the preview above other windows |
 | `eye_close_ratio` | `0.65` | An eye counts as closed below this share of its open value |
@@ -83,7 +84,7 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 | --- | --- |
 | `src/core` | Eye measurement, calibration, wink counting, the commands they make, where to look for the face and settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
-| `src/platform` | Windows mouse input, file paths, windows and the version resource |
+| `src/platform` | Windows mouse and keyboard input, file paths, windows and the version resource |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
