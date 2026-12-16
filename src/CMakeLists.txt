@@ -5,6 +5,7 @@ add_library(libero_core STATIC
     core/face_search.cpp
     core/frame_rate.cpp
     core/settings.cpp
+    core/settings_watcher.cpp
     core/wink_counter.cpp
 )
 target_include_directories(libero_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

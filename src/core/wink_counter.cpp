@@ -42,6 +42,12 @@ void WinkCounter::cancel()
     changeSince_.reset();
 }
 
+void WinkCounter::setRules(const WinkRules& rules)
+{
+    rules_ = rules;
+    cancel();
+}
+
 Command WinkCounter::pending() const
 {
     if (count_ == rules_.togglePause)

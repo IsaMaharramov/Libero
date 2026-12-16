@@ -26,6 +26,10 @@ class Controller
     // Drops a half-counted command, for example when the camera goes away.
     void cancel() { winks_.cancel(); }
 
+    // Takes new wink and eye settings. The calibration and a pause stay, so a
+    // change to settings.yml neither makes the user wait nor resumes scrolling.
+    void configure(const Settings& settings);
+
     const EyePair& eyes() const { return eyes_; }
     const WinkCounter& winks() const { return winks_; }
 

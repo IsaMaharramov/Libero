@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -32,7 +33,7 @@ class SettingsTest : public ::testing::Test
         {
             loadSettings(write(content));
         }
-        catch (const std::invalid_argument& error)
+        catch (const std::exception& error)
         {
             return error.what();
         }
@@ -52,12 +53,14 @@ TEST_F(SettingsTest, MissingFileKeepsDefaults)
 TEST_F(SettingsTest, ReadsValues)
 {
     const Settings settings = loadSettings(
-        write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\ncount_blinks: false\n"
-              "scroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\neye_close_ratio: 0.5\n"));
+        write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\nscroll_by_page: true\n"
+              "count_blinks: false\nscroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\n"
+              "eye_close_ratio: 0.5\n"));
 
     EXPECT_EQ(settings.camera, 2);
     EXPECT_FALSE(settings.alwaysOnTop);
     EXPECT_EQ(settings.scrollNotches, 5);
+    EXPECT_TRUE(settings.scrollByPage);
     EXPECT_FALSE(settings.countBlinks);
     EXPECT_EQ(settings.winks.scrollDown, 3);
     EXPECT_EQ(settings.winks.scrollUp, 2);
@@ -97,7 +100,15 @@ TEST_F(SettingsTest, RejectsATooShortGap)
 
 TEST_F(SettingsTest, ExplainsAMissingHeader)
 {
-    EXPECT_THROW(loadSettings(write("camera: 1\n")), std::runtime_error);
+    EXPECT_EQ(errorFor("camera: 1\n"), "settings.yml: the first line must be %YAML:1.0");
+    EXPECT_EQ(errorFor(""), "settings.yml: the first line must be %YAML:1.0");
+}
+
+// The problem itself is worded by OpenCV, so only the line is checked.
+TEST_F(SettingsTest, NamesTheLineOfASyntaxError)
+{
+    const std::string error = errorFor("%YAML:1.0\ncamera: 1\n\tpreview_width: 300\n");
+    EXPECT_EQ(error.substr(0, error.find(':') + 1), "settings.yml line 3:") << error;
 }
 
 TEST(ShippedSettingsTest, MatchCodeDefaults)

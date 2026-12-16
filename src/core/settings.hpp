@@ -12,6 +12,8 @@ struct Settings
 {
     int camera = 0;
     int scrollNotches = 3;
+    // Page Up and Page Down in place of the mouse wheel, to move a screen at a time.
+    bool scrollByPage = false;
     int previewWidth = 400;
     bool alwaysOnTop = true;
     // A blink closes both eyes, a wink only one. Blinks count by default, so people

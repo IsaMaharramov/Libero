@@ -38,10 +38,13 @@ class ControllerTest : public ::testing::Test
         return commands;
     }
 
-    void wink(const Ears& closed)
+    void wink(const Ears& closed, int times = 1)
     {
-        feed(closed, 250ms);
-        feed(kOpen, 250ms);
+        for (int i = 0; i < times; ++i)
+        {
+            feed(closed, 250ms);
+            feed(kOpen, 250ms);
+        }
     }
 
     // Natural blinks are shorter than deliberate winks.
@@ -94,6 +97,29 @@ TEST_F(ControllerTest, CancelDropsTheCount)
     wink(kLeftWink);
     controller_.cancel();
     EXPECT_EQ(keepOpen(), Commands{});
+}
+
+TEST_F(ControllerTest, TakesNewSettings)
+{
+    controller_.configure(Settings{.countBlinks = false, .winks = {.scrollDown = 3, .scrollUp = 2}});
+    wink(kLeftWink);
+    blink();
+    wink(kLeftWink);
+    EXPECT_EQ(keepOpen(), Commands{Command::ScrollUp});
+}
+
+TEST_F(ControllerTest, NewSettingsKeepTheCalibrationAndThePause)
+{
+    wink(kLeftWink, 4);
+    EXPECT_EQ(keepOpen(), Commands{Command::TogglePause});
+
+    controller_.configure(Settings{.winks = {.togglePause = 5}});
+    EXPECT_TRUE(controller_.eyes().calibrated());
+    EXPECT_TRUE(controller_.winks().paused());
+
+    wink(kLeftWink, 5);
+    EXPECT_EQ(keepOpen(), Commands{Command::TogglePause});
+    EXPECT_FALSE(controller_.winks().paused());
 }
 
 class WinksOnlyTest : public ControllerTest

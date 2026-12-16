@@ -17,6 +17,13 @@ Controller::Controller(const Settings& settings)
 {
 }
 
+void Controller::configure(const Settings& settings)
+{
+    eyes_.setThresholds(settings.eyes);
+    winks_.setRules(settings.winks);
+    countBlinks_ = settings.countBlinks;
+}
+
 Command Controller::update(const std::optional<PerEye<double>>& ears, Clock::time_point now)
 {
     if (!ears)

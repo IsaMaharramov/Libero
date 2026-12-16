@@ -8,6 +8,7 @@ add_executable(libero_tests
     frame_rate_test.cpp
     preview_text_test.cpp
     settings_test.cpp
+    settings_watcher_test.cpp
     wink_counter_test.cpp
     # What the preview says is plain logic, so it is tested along with the core.
     "${PROJECT_SOURCE_DIR}/src/app/preview_text.cpp"

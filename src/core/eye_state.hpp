@@ -27,6 +27,8 @@ class EyeState
 
     // Returns true while the eye is closed.
     bool update(double ear, Clock::time_point now);
+    // Applies from the next update on. The learned baseline stays.
+    void setThresholds(EyeThresholds thresholds) { thresholds_ = thresholds; }
 
     bool calibrated() const;
     bool closed() const { return closed_; }
@@ -54,6 +56,7 @@ class EyePair
     explicit EyePair(EyeThresholds thresholds = {});
 
     void update(const PerEye<double>& ears, Clock::time_point now);
+    void setThresholds(EyeThresholds thresholds);
 
     bool calibrated() const;
     bool closed(std::size_t eye) const { return eyes_[eye].closed(); }

@@ -38,6 +38,9 @@ class WinkCounter
 
     Command update(bool eyesClosed, Clock::time_point now);
     void cancel();
+    // Drops the count so far, which the old rules may have meant otherwise. A
+    // pause stays.
+    void setRules(const WinkRules& rules);
 
     int count() const { return count_; }
     bool paused() const { return paused_; }

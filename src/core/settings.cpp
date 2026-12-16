@@ -57,7 +57,7 @@ struct Key
 };
 
 // Every key settings.yml may hold, and the setting it fills in.
-std::array<Key, 12> keysOf(Settings& settings)
+std::array<Key, 13> keysOf(Settings& settings)
 {
     return {{
         {"camera", &settings.camera},
@@ -68,6 +68,7 @@ std::array<Key, 12> keysOf(Settings& settings)
         {"wink_gap_ms", &settings.winks.gap},
         {"longest_wink_ms", &settings.winks.longest},
         {"scroll_notches", &settings.scrollNotches},
+        {"scroll_by_page", &settings.scrollByPage},
         {"preview_width", &settings.previewWidth},
         {"always_on_top", &settings.alwaysOnTop},
         {"eye_close_ratio", &settings.eyes.closeRatio},
@@ -112,16 +113,39 @@ void validate(const Settings& settings)
     check(settings.previewWidth >= 160 && settings.previewWidth <= 1920, "preview_width must be 160 to 1920");
 }
 
+// OpenCV reports a syntax error as "<file>(<line>): <problem>". Version 4.12 puts
+// that text in the exception's function name, so both fields are searched.
+std::string readError(const cv::Exception& error, const std::string& file)
+{
+    const std::string start = file + '(';
+    for (const std::string& text : {error.err, error.func})
+    {
+        const auto end = text.find("): ", start.size());
+        if (text.starts_with(start) && end != std::string::npos)
+            return "settings.yml line " + text.substr(start.size(), end - start.size()) + ": " +
+                   text.substr(end + 3);
+    }
+    // Without that line OpenCV cannot tell the format, and an empty file fails an
+    // assertion.
+    return "settings.yml: the first line must be %YAML:1.0";
+}
+
 cv::FileStorage openStorage(const std::filesystem::path& file)
 {
+    const std::string name = file.string();
+    cv::FileStorage storage;
     try
     {
-        return cv::FileStorage(file.string(), cv::FileStorage::READ);
+        storage.open(name, cv::FileStorage::READ);
     }
     catch (const cv::Exception& error)
     {
-        throw std::runtime_error("Cannot read " + file.string() + ": " + error.err);
+        throw std::runtime_error(readError(error, name));
     }
+    // OpenCV reads nothing, rather than failing, from a file it cannot open.
+    if (!storage.isOpened())
+        throw std::runtime_error("settings.yml: the file cannot be opened");
+    return storage;
 }
 
 } // namespace

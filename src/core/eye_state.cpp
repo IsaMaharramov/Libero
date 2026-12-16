@@ -67,6 +67,12 @@ void EyePair::update(const PerEye<double>& ears, Clock::time_point now)
         eyes_[eye].update(ears[eye], now);
 }
 
+void EyePair::setThresholds(EyeThresholds thresholds)
+{
+    for (EyeState& eye : eyes_)
+        eye.setThresholds(thresholds);
+}
+
 bool EyePair::calibrated() const
 {
     return std::ranges::all_of(eyes_, &EyeState::calibrated);
