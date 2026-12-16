@@ -7,6 +7,7 @@ add_executable(libero_tests
     eye_state_test.cpp
     face_search_test.cpp
     frame_rate_test.cpp
+    opencv_build_test.cpp
     preview_text_test.cpp
     settings_test.cpp
     settings_watcher_test.cpp
@@ -19,7 +20,13 @@ add_executable(libero_tests
 target_compile_definitions(libero_tests PRIVATE
     LIBERO_SETTINGS_FILE="${PROJECT_SOURCE_DIR}/config/settings.yml"
 )
-target_link_libraries(libero_tests PRIVATE libero_core libero_options GTest::gtest_main)
+target_link_libraries(libero_tests PRIVATE
+    libero_core
+    libero_options
+    opencv_highgui
+    opencv_videoio
+    GTest::gtest_main
+)
 
 include(GoogleTest)
 gtest_discover_tests(libero_tests DISCOVERY_MODE PRE_TEST)

@@ -23,12 +23,45 @@
         "LIBERO_BUILD_TESTS": "ON"
       },
       "condition": { "type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "vcpkg-ninja",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "LIBERO_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "linux",
+      "displayName": "Linux x64 download, with OpenCV from vcpkg",
+      "inherits": "vcpkg-ninja",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-release",
+        "VCPKG_HOST_TRIPLET": "x64-linux-release"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "macos",
+      "displayName": "macOS download for Apple silicon, with OpenCV from vcpkg",
+      "inherits": "vcpkg-ninja",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-14-release",
+        "VCPKG_HOST_TRIPLET": "arm64-osx-14-release"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "windows", "configuration": "Debug" },
     { "name": "release", "configurePreset": "windows", "configuration": "Release" },
-    { "name": "unix", "configurePreset": "unix" }
+    { "name": "unix", "configurePreset": "unix" },
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "macos", "configurePreset": "macos" }
   ],
   "testPresets": [
     {
@@ -38,13 +71,27 @@
       "output": { "outputOnFailure": true }
     },
     { "name": "release", "inherits": "test", "configuration": "Release" },
-    { "name": "unix", "configurePreset": "unix", "output": { "outputOnFailure": true } }
+    { "name": "unix", "configurePreset": "unix", "output": { "outputOnFailure": true } },
+    { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } },
+    { "name": "macos", "configurePreset": "macos", "output": { "outputOnFailure": true } }
   ],
   "packagePresets": [
     {
       "name": "release",
       "configurePreset": "windows",
       "configurations": ["Release"],
+      "generators": ["ZIP"],
+      "packageDirectory": "${sourceDir}/build/dist"
+    },
+    {
+      "name": "linux",
+      "configurePreset": "linux",
+      "generators": ["TGZ"],
+      "packageDirectory": "${sourceDir}/build/dist"
+    },
+    {
+      "name": "macos",
+      "configurePreset": "macos",
       "generators": ["ZIP"],
       "packageDirectory": "${sourceDir}/build/dist"
     }
@@ -73,6 +120,24 @@
         { "type": "configure", "name": "unix" },
         { "type": "build", "name": "unix" },
         { "type": "test", "name": "unix" }
+      ]
+    },
+    {
+      "name": "linux",
+      "steps": [
+        { "type": "configure", "name": "linux" },
+        { "type": "build", "name": "linux" },
+        { "type": "test", "name": "linux" },
+        { "type": "package", "name": "linux" }
+      ]
+    },
+    {
+      "name": "macos",
+      "steps": [
+        { "type": "configure", "name": "macos" },
+        { "type": "build", "name": "macos" },
+        { "type": "test", "name": "macos" },
+        { "type": "package", "name": "macos" }
       ]
     }
   ]

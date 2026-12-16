@@ -11,6 +11,11 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json" manifest)
 string(JSON manifest_version GET "${manifest}" version)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS vcpkg.json)
 
+# The oldest macOS the app runs on. It cannot go below 13.3, from which macOS has
+# the to_chars that std::format writes doubles with. The macOS triplet in
+# cmake/triplets builds the dependencies for the same version.
+set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Oldest macOS to run on")
+
 project(liberoscroller
     VERSION ${manifest_version}
     DESCRIPTION "Hands-free scrolling with eye gestures"
@@ -40,7 +45,7 @@ if(LIBERO_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
-# Only Windows has a release download so far.
-if(WIN32)
+# A download has to carry OpenCV with it, which only a build with vcpkg's can.
+if(VCPKG_TOOLCHAIN)
     include(cmake/packaging.cmake)
 endif()

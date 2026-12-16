@@ -1,0 +1,6 @@
+{
+  "name": "gtk3",
+  "version-string": "system",
+  "description": "GTK 3 as the system has it, for the windows of OpenCV's highgui.",
+  "supports": "linux"
+}
