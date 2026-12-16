@@ -22,7 +22,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(OpenCV REQUIRED COMPONENTS core imgproc objdetect videoio highgui face)
+# The face detector in objdetect runs on dnn, without which it fails only at run time.
+find_package(OpenCV REQUIRED COMPONENTS core imgproc objdetect dnn videoio highgui face)
 
 add_library(libero_options INTERFACE)
 if(MSVC)

@@ -10,13 +10,17 @@ namespace libero
 namespace
 {
 
-constexpr double kSearchMargin = 0.5; // share of the face size, on each side
+// The margin is wide enough for the face to move between two frames, and narrow
+// to keep the detector's work small, which grows with the area searched.
+constexpr double kSearchMargin = 0.3; // share of the face size, on each side
 constexpr double kSizeChange = 1.3;   // largest growth or shrinkage looked for
 
 // The search area follows the face only once it has moved or resized by this
 // share of its size. A face that keeps still is then searched the same way in
-// every frame and found at the same spot, so its landmarks do not jitter.
-constexpr double kFollowAfter = 0.2;
+// every frame and found at the same spot, so its landmarks do not jitter. The
+// face never comes closer to the area's edge than the margin less this share,
+// where the detector would place it less well.
+constexpr double kFollowAfter = 0.1;
 
 // Searching the whole image costs several times more than following a face, so
 // while nobody is in view it is done only a few times a second.
@@ -38,10 +42,9 @@ std::optional<FaceSearch::Area> FaceSearch::nearLastFace(cv::Size size) const
         return std::nullopt;
 
     const int margin = cvRound(anchor_->width * kSearchMargin);
-    const cv::Rect grown(anchor_->x - margin, anchor_->y - margin, anchor_->width + 2 * margin,
-                         anchor_->height + 2 * margin);
-    const cv::Rect window = grown & cv::Rect({}, size);
-    if (window.empty())
+    const cv::Rect window(anchor_->x - margin, anchor_->y - margin, anchor_->width + 2 * margin,
+                          anchor_->height + 2 * margin);
+    if ((window & cv::Rect({}, size)).empty())
         return std::nullopt;
     return Area{window, cvRound(anchor_->width / kSizeChange), cvRound(anchor_->width * kSizeChange)};
 }

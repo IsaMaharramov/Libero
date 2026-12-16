@@ -6,7 +6,7 @@
     {
       "name": "opencv4",
       "default-features": false,
-      "features": ["contrib", "dshow", "fs", "highgui", "intrinsics", "msmf", "thread", "win32ui"]
+      "features": ["contrib", "dnn", "dshow", "fs", "highgui", "intrinsics", "msmf", "thread", "win32ui"]
     }
   ],
   "features": {

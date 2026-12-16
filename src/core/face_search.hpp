@@ -17,7 +17,8 @@ namespace libero
 class FaceSearch
 {
   public:
-    // A part of the image and the range of face sizes to look for in it.
+    // A part of the image and the range of face sizes to look for in it. The
+    // window keeps a margin around the face, so it may reach past the image's edge.
     struct Area
     {
         cv::Rect window;

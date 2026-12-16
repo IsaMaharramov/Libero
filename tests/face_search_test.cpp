@@ -35,29 +35,29 @@ TEST_F(FaceSearchTest, LooksAroundTheLastFaceAtAboutItsSize)
     search_.found(kFace, now_);
 
     const FaceSearch::Area area = nearArea();
-    EXPECT_EQ(area.window, cv::Rect(60, 20, 160, 160));
+    EXPECT_EQ(area.window, cv::Rect(76, 36, 128, 128));
     EXPECT_EQ(area.minSide, 62);
     EXPECT_EQ(area.maxSide, 104);
 }
 
-TEST_F(FaceSearchTest, ClipsTheAreaToTheImage)
+TEST_F(FaceSearchTest, KeepsTheMarginAtTheImageEdge)
 {
     search_.found({0, 0, 80, 80}, now_);
-    EXPECT_EQ(nearArea().window, cv::Rect(0, 0, 120, 120));
+    EXPECT_EQ(nearArea().window, cv::Rect(-24, -24, 128, 128));
 }
 
 TEST_F(FaceSearchTest, KeepsTheAreaWhileTheFaceMovesALittle)
 {
     search_.found(kFace, now_);
-    search_.found(kFace + cv::Point(10, -10), now_);
-    EXPECT_EQ(nearArea().window, cv::Rect(60, 20, 160, 160));
+    search_.found(kFace + cv::Point(6, -6), now_);
+    EXPECT_EQ(nearArea().window, cv::Rect(76, 36, 128, 128));
 }
 
 TEST_F(FaceSearchTest, FollowsAFaceThatMovesAway)
 {
     search_.found(kFace, now_);
-    search_.found(kFace + cv::Point(20, 0), now_);
-    EXPECT_EQ(nearArea().window, cv::Rect(80, 20, 160, 160));
+    search_.found(kFace + cv::Point(10, 0), now_);
+    EXPECT_EQ(nearArea().window, cv::Rect(86, 36, 128, 128));
 }
 
 TEST_F(FaceSearchTest, FollowsAFaceThatGrows)
@@ -65,6 +65,12 @@ TEST_F(FaceSearchTest, FollowsAFaceThatGrows)
     search_.found(kFace, now_);
     search_.found({100, 60, 100, 100}, now_);
     EXPECT_EQ(nearArea().maxSide, 130);
+}
+
+TEST_F(FaceSearchTest, GivesNoAreaForAFaceOutsideTheImage)
+{
+    search_.found({400, 60, 80, 80}, now_);
+    EXPECT_FALSE(search_.nearLastFace(kImage));
 }
 
 TEST_F(FaceSearchTest, SearchesTheWholeImageInEveryFrameJustAfterALoss)

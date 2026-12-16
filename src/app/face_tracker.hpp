@@ -6,7 +6,7 @@
 
 #include <opencv2/core.hpp>
 #include <opencv2/face/facemark.hpp>
-#include <opencv2/objdetect.hpp>
+#include <opencv2/objdetect/face.hpp>
 
 #include <filesystem>
 #include <optional>
@@ -14,8 +14,8 @@
 namespace libero
 {
 
-// Finds a face in each frame and fits 68 landmarks to it. The largest face in
-// view is picked first and then followed from frame to frame.
+// Finds a face in each frame with the YuNet detector and fits 68 landmarks to it.
+// The largest face in view is picked first and then followed from frame to frame.
 class FaceTracker
 {
   public:
@@ -24,10 +24,10 @@ class FaceTracker
     std::optional<Landmarks> track(const cv::Mat& frame, Clock::time_point now);
 
   private:
-    std::optional<cv::Rect> findFace(const cv::Mat& gray, Clock::time_point now);
-    std::optional<cv::Rect> detect(const cv::Mat& image, int minSide, int maxSide);
+    std::optional<cv::Rect> findFace(const cv::Mat& frame, Clock::time_point now);
+    std::optional<cv::Rect> detect(const cv::Mat& image, const cv::Rect& window, int minSide, int maxSide);
 
-    cv::CascadeClassifier detector_;
+    cv::Ptr<cv::FaceDetectorYN> detector_;
     cv::Ptr<cv::face::Facemark> facemark_;
     FaceSearch search_;
 };
