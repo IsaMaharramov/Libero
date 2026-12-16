@@ -1,14 +1,16 @@
 # LiberoScroller
 
 [![CI](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml/badge.svg)](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/IsaMaharramov/Libero)](https://github.com/IsaMaharramov/Libero/releases/latest)
 
 LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by winking. It needs only a webcam. Everything runs on your computer: no video is saved or sent anywhere.
 
 ## Using it
 
-1. Run `liberoscroller.exe` and sit facing the camera. Keep your eyes open for a moment while it calibrates.
-2. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
-3. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
+1. Download the zip from the [latest release](https://github.com/IsaMaharramov/Libero/releases/latest) and unzip it into a folder you can change, such as Documents, so that `settings.yml` can be edited later.
+2. Run `liberoscroller.exe` and sit facing the camera. Keep your eyes open for a moment while it calibrates. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
+3. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
+4. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
 
 | Winks | Command |
 | --- | --- |
@@ -18,7 +20,7 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 
 A wink with either eye counts, and so does a blink with both, so use whichever is easier. A single blink does nothing, so normal blinking is ignored. If you can wink and natural blinks still run commands now and then, set `count_blinks: false` in `settings.yml`: then only winks with one eye count. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
 
-The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed. When it cannot find your face, it says what may help, such as turning on a light. Press Esc or close the window to quit.
+The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed, and the whole image turns grey while paused. When it cannot find your face, it says what may help, such as turning on a light. Press Esc or close the window to quit.
 
 The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
 
@@ -57,6 +59,7 @@ Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p
 | `always_on_top` | `true` | Keep the preview above other windows |
 | `eye_close_ratio` | `0.65` | An eye counts as closed below this share of its open value |
 | `eye_open_ratio` | `0.80` | It counts as open again above this share |
+| `show_eye_openness` | `false` | Show a bar for each eye, filled to how open it is, with marks at the two ratios above, to help tune them |
 
 ## Building
 
@@ -94,7 +97,7 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 
 - Windows only for now.
 - Tracking needs even light. A bright window behind you or a dark room makes it unreliable.
-- Looking far down narrows the eyes and can count as closing them.
+- Looking far down narrows the eyes and can count as closing them. With `show_eye_openness: true` you can see how far the bars drop, then set `eye_close_ratio` below that.
 - Two natural blinks in a row can now and then scroll down. If that happens often, set `count_blinks: false` so only winks with one eye count, or raise the counts in `settings.yml`, for example to 3, 4 and 5.
 - The landmark model has no license of its own and was trained on research-only data, so do not use it commercially. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
