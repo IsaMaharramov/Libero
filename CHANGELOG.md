@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.3.0 (2026-12-16)
+
+### Added
+
+- Edits to `settings.yml` apply a moment after you save the file, without a restart, which someone who scrolls hands-free may not manage alone. The eye calibration and a pause carry over. If an edit has a mistake, the preview names it and the app keeps its settings until the file is fixed.
+- `scroll_by_page: true` scrolls with Page Down and Page Up, a whole screen at a time, instead of the mouse wheel.
+
+### Changed
+
+- Long help in the preview, such as a settings error, wraps onto more lines instead of shrinking until it is hard to read.
+
+### Fixed
+
+- A syntax error in `settings.yml` is reported with its line, such as "settings.yml line 3: Tabs are prohibited in YAML!". The message used to name a function inside OpenCV instead.
+- A `settings.yml` that cannot be opened is reported instead of being read as empty, which silently reset every setting to its default.
+
 ## 3.2.0 (2026-12-16)
 
 ### Added
