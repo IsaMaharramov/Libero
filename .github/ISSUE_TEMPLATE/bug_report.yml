@@ -13,15 +13,15 @@ body:
     id: version
     attributes:
       label: Version
-      description: The release you run. It is also under Properties > Details of liberoscroller.exe.
+      description: The release you run, also under Properties > Details of liberoscroller.exe, or the commit you built.
       placeholder: "3.1.0"
     validations:
       required: true
   - type: input
-    id: windows
+    id: system
     attributes:
-      label: Windows version
-      placeholder: Windows 11 24H2
+      label: Operating system
+      placeholder: Windows 11 24H2, Debian 13 with GNOME on Wayland, macOS 15
   - type: input
     id: camera
     attributes:

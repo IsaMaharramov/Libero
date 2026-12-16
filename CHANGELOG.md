@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- LiberoScroller runs on Linux and macOS. On Linux it scrolls through a virtual mouse, which reaches apps under Wayland as well as X11 once `/dev/uinput` is allowed; on macOS it asks for Accessibility access. Pressing S opens `settings.yml` in a text editor there. There are no downloads for them yet: the README explains how to build and set up.
+- CI builds and tests on Debian 13 and macOS as well.
+
 ## 3.6.0 (2026-12-17)
 
 ### Added

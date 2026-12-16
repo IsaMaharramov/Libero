@@ -3,7 +3,7 @@
 [![CI](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml/badge.svg)](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/IsaMaharramov/Libero)](https://github.com/IsaMaharramov/Libero/releases/latest)
 
-LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by winking. It needs only a webcam. Everything runs on your computer: no video is saved or sent anywhere.
+LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by winking. It needs only a webcam and runs on Windows, Linux and macOS. Everything runs on your computer: no video is saved or sent anywhere.
 
 ## Using it
 
@@ -28,9 +28,23 @@ The preview window shows the winks counted so far and the command they will run,
 
 The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
 
-If the camera drops out, for example when the computer wakes from sleep or another app takes it, the preview says so and LiberoScroller reconnects by itself. Starting it a second time brings the running window to the front.
+If the camera drops out, for example when the computer wakes from sleep or another app takes it, the preview says so and LiberoScroller reconnects by itself. On Windows, starting it a second time brings the running window to the front.
 
 To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` and put a shortcut to `liberoscroller.exe` in the folder that opens.
+
+### Linux and macOS
+
+There is no download for Linux or macOS yet: [build it](#linux-and-macos-1), then run `build/unix/src/liberoscroller`. Each needs a permission before it can scroll:
+
+- **Linux.** LiberoScroller scrolls through a virtual mouse, which reaches apps under Wayland as well as X11, and needs access to `/dev/uinput` for it. Allow it for whoever is signed in, then restart the computer:
+
+  ```sh
+  echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-liberoscroller.rules
+  ```
+
+- **macOS.** The first start asks for Accessibility access. Allow LiberoScroller, or the terminal you start it from, in System Settings > Privacy & Security > Accessibility, then start it again. The camera asks the same way.
+
+There is no settings window on these systems: pressing S opens `settings.yml` in your text editor, and the changes apply once you save.
 
 ## How it works
 
@@ -71,6 +85,8 @@ Press S in the preview to change the settings in a window, or edit `settings.yml
 
 ## Building
 
+### Windows
+
 You need Windows 10 or later, Visual Studio 2022 or later with the "Desktop development with C++" workload, CMake 3.26 or later and [vcpkg](https://github.com/microsoft/vcpkg).
 
 ```powershell
@@ -83,9 +99,24 @@ cmake --workflow --preset release
 
 vcpkg builds OpenCV, with only the modules the app needs, on the first configure. That takes a while, but vcpkg caches the result, so later builds are quick.
 
+### Linux and macOS
+
+You need a C++20 compiler, CMake 3.26 or later, Ninja, GoogleTest, and OpenCV 4.8 or later with its contrib modules: older versions cannot read the face detector's model. Debian 13 has it, Ubuntu 24.04 does not.
+
+```sh
+# Debian
+sudo apt install g++ cmake ninja-build libopencv-dev libopencv-contrib-dev libgtest-dev
+# macOS, with Homebrew
+brew install cmake ninja opencv googletest
+
+cmake --workflow --preset unix
+```
+
+This builds in `build/unix` and runs the unit tests. The app, its models and `settings.yml` end up in `build/unix/src`.
+
 ## Continuous integration
 
-Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, then a Windows build that runs the unit tests and attaches the release zip to the run. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
+Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, then a Windows build that runs the unit tests and attaches the release zip to the run, and builds on Debian and macOS that run the tests as well. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
 
 To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the zip and those notes.
 
@@ -95,7 +126,7 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 | --- | --- |
 | `src/core` | Eye measurement, calibration, the setup, wink counting, the commands they make, where to look for the face, and reading and saving settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
-| `src/platform` | Windows mouse and keyboard input, file paths, windows, the settings window and the version resource |
+| `src/platform` | Mouse and keyboard input, file paths and windows on each OS, and the Windows settings window and version resource |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |
@@ -103,7 +134,7 @@ To publish a release, set the version in `vcpkg.json`, describe it under a headi
 
 ## Limitations
 
-- Windows only for now.
+- Downloads are for Windows only. On Linux and macOS you build it yourself, settings are edited in the file, and on Linux the preview cannot stay above other windows.
 - Tracking needs even light. A bright window behind you or a dark room makes it unreliable.
 - Looking far down narrows the eyes and can count as closing them. With `show_eye_openness: true` you can see how far the bars drop, then set `eye_close_ratio` below that.
 - Two natural blinks in a row can now and then scroll down. If that happens often, set `count_blinks: false` so only winks with one eye count, or raise the counts in `settings.yml`, for example to 3, 4 and 5.
