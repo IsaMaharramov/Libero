@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstddef>
 #include <format>
 #include <fstream>
@@ -39,13 +38,14 @@ std::string format(std::chrono::milliseconds value)
 }
 
 // Two decimals, as the shipped file writes the ratios, unless that would round
-// the value.
+// the value. The shortest text that reads back as the value shows whether it does.
 std::string format(double value)
 {
-    const std::string twoDecimals = std::format("{:.2f}", value);
-    double read = 0.0;
-    std::from_chars(twoDecimals.data(), twoDecimals.data() + twoDecimals.size(), read);
-    return read == value ? twoDecimals : std::format("{}", value);
+    const std::string shortest = std::format("{}", value);
+    const auto point = shortest.find('.');
+    const bool fits = shortest.find('e') == std::string::npos &&
+                      (point == std::string::npos || shortest.size() - point - 1 <= 2);
+    return fits ? std::format("{:.2f}", value) : shortest;
 }
 
 std::string valueText(const SettingKey& key)

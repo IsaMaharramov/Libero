@@ -10,7 +10,8 @@ IncludeCategories:
     Priority: 1
   - Regex: '^<(opencv2|gtest)/'
     Priority: 2
-  - Regex: '^<windows\.h>$'
+  # OS headers, such as windows.h or unistd.h, apart from the standard library's.
+  - Regex: '^<.+\.h>$'
     Priority: 3
   - Regex: '^<'
     Priority: 4

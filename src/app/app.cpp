@@ -30,9 +30,14 @@ constexpr auto kNoteShownFor = std::chrono::seconds(3);
 // With no camera there is nothing to track, so the loop only keeps the window alive.
 constexpr int kIdleDelayMs = 100;
 
+// Windows and macOS tell whether the window is visible. GTK always answers -1
+// there, but it reports the window's sizing until the window is gone.
 bool windowClosed()
 {
-    return cv::getWindowProperty(kAppName, cv::WND_PROP_VISIBLE) < 1.0;
+    const double visible = cv::getWindowProperty(kAppName, cv::WND_PROP_VISIBLE);
+    if (visible >= 0.0)
+        return visible < 1.0;
+    return cv::getWindowProperty(kAppName, cv::WND_PROP_AUTOSIZE) < 0.0;
 }
 
 void keepOnTop(bool onTop)

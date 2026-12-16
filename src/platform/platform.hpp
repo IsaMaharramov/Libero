@@ -3,12 +3,17 @@
 #include <filesystem>
 #include <string>
 
-// Operating system services. Everything Windows-specific lives behind this header,
-// so a port to another OS only needs a new implementation file.
+// Operating system services. Everything specific to an OS lives behind this
+// header, in platform_win32.cpp, platform_linux.cpp or platform_macos.cpp, with
+// what Linux and macOS share in platform_posix.cpp.
 namespace libero::platform
 {
 
 std::filesystem::path executableDir();
+
+// Gets the OS ready to take the app's scrolling. Throws, saying what the user can
+// do, if it will not, for example because a permission is missing.
+void prepareInput();
 
 // Sends mouse-wheel notches to the window under the pointer. Positive scrolls up.
 void scrollWheel(int notches);

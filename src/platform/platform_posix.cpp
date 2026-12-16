@@ -1,0 +1,50 @@
+// What Linux and macOS share. Input and file paths differ between them and live
+// in platform_linux.cpp and platform_macos.cpp.
+
+#include "platform/platform.hpp"
+
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+#include <cstdlib>
+#include <iostream>
+
+namespace libero::platform
+{
+
+void showError(const std::string& message)
+{
+    std::cerr << message << '\n';
+}
+
+bool firstInstance()
+{
+    const char* runtimeDir = std::getenv("XDG_RUNTIME_DIR");
+    const std::filesystem::path dir = runtimeDir ? runtimeDir : std::filesystem::temp_directory_path();
+    const auto lockFile = dir / ("liberoscroller-" + std::to_string(getuid()) + ".lock");
+
+    // The lock holds while the file stays open, which it does until the process
+    // ends, however it ends. Without a lock file there is no telling, so the app runs.
+    const int file = open(lockFile.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
+}
+
+// Not every desktop lets an app raise another app's window, so the second copy
+// only says why it quits.
+void activateWindow(const std::string&)
+{
+    std::cerr << "LiberoScroller is already running.\n";
+}
+
+// The window keeps the toolkit's icon.
+void setWindowIcon(const std::string&) {}
+
+// GTK and Cocoa show an image pixel as a logical pixel, so drawing more pixels
+// would make the preview larger, not sharper.
+double displayScale(const std::string&)
+{
+    return 1.0;
+}
+
+} // namespace libero::platform

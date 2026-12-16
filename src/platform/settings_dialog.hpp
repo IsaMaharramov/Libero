@@ -8,9 +8,10 @@
 namespace libero::platform
 {
 
-// Shows `settings` in a window over the preview titled `owner` until the user
-// closes it. Save writes them to `file`, from where the settings watcher applies
-// them; Run setup saves them with run_setup on.
+// Lets the user change the settings in `file`, from where the settings watcher
+// applies them. On Windows a window over the preview titled `owner` shows
+// `settings` until the user closes it, and Save writes them; Run setup saves them
+// with run_setup on. Elsewhere the file opens in a text editor.
 void showSettingsDialog(const std::string& owner, const std::filesystem::path& file,
                         const Settings& settings);
 

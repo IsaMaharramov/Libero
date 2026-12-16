@@ -29,7 +29,8 @@ add_library(libero_options INTERFACE)
 if(MSVC)
     target_compile_options(libero_options INTERFACE /W4 /permissive- /utf-8)
 else()
-    target_compile_options(libero_options INTERFACE -Wall -Wextra -Wpedantic)
+    # Designated initializers leave the other fields at their defaults on purpose.
+    target_compile_options(libero_options INTERFACE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
 endif()
 
 add_subdirectory(src)
@@ -39,4 +40,7 @@ if(LIBERO_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
-include(cmake/packaging.cmake)
+# Only Windows has a release download so far.
+if(WIN32)
+    include(cmake/packaging.cmake)
+endif()

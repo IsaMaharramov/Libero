@@ -18,11 +18,7 @@ target_link_libraries(libero_core
     PRIVATE libero_options
 )
 
-configure_file(platform/version.rc.in version.rc @ONLY)
-
-# A Windows GUI program, so no console window opens next to the preview. It keeps
-# the standard main() as its entry point.
-add_executable(liberoscroller WIN32
+add_executable(liberoscroller
     app/main.cpp
     app/app.cpp
     app/camera.cpp
@@ -30,15 +26,7 @@ add_executable(liberoscroller WIN32
     app/painter.cpp
     app/preview.cpp
     app/preview_text.cpp
-    platform/platform_win32.cpp
-    platform/settings_dialog_win32.cpp
-    platform/settings_fields_win32.cpp
-    platform/settings_dialog.rc
-    platform/liberoscroller.manifest
-    "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
 )
-target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
 target_link_libraries(liberoscroller PRIVATE
     libero_core
     libero_options
@@ -47,8 +35,33 @@ target_link_libraries(liberoscroller PRIVATE
     opencv_videoio
     opencv_highgui
     opencv_face
-    user32
 )
+
+if(WIN32)
+    configure_file(platform/version.rc.in version.rc @ONLY)
+    target_sources(liberoscroller PRIVATE
+        platform/platform_win32.cpp
+        platform/settings_dialog_win32.cpp
+        platform/settings_fields_win32.cpp
+        platform/settings_dialog.rc
+        platform/liberoscroller.manifest
+        "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
+    )
+    # A GUI program, so no console window opens next to the preview. It keeps the
+    # standard main() as its entry point.
+    set_target_properties(liberoscroller PROPERTIES WIN32_EXECUTABLE ON)
+    target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
+    target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(liberoscroller PRIVATE user32)
+else()
+    target_sources(liberoscroller PRIVATE platform/platform_posix.cpp platform/settings_editor_posix.cpp)
+    if(APPLE)
+        target_sources(liberoscroller PRIVATE platform/platform_macos.cpp)
+        target_link_libraries(liberoscroller PRIVATE "-framework ApplicationServices")
+    else()
+        target_sources(liberoscroller PRIVATE platform/platform_linux.cpp)
+    endif()
+endif()
 
 add_custom_command(TARGET liberoscroller POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different

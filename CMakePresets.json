@@ -10,12 +10,25 @@
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "x64-windows",
         "LIBERO_BUILD_TESTS": "ON"
-      }
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "unix",
+      "displayName": "Linux or macOS, with the system's OpenCV",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "LIBERO_BUILD_TESTS": "ON"
+      },
+      "condition": { "type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "windows", "configuration": "Debug" },
-    { "name": "release", "configurePreset": "windows", "configuration": "Release" }
+    { "name": "release", "configurePreset": "windows", "configuration": "Release" },
+    { "name": "unix", "configurePreset": "unix" }
   ],
   "testPresets": [
     {
@@ -24,7 +37,8 @@
       "configuration": "Debug",
       "output": { "outputOnFailure": true }
     },
-    { "name": "release", "inherits": "test", "configuration": "Release" }
+    { "name": "release", "inherits": "test", "configuration": "Release" },
+    { "name": "unix", "configurePreset": "unix", "output": { "outputOnFailure": true } }
   ],
   "packagePresets": [
     {
@@ -51,6 +65,14 @@
         { "type": "build", "name": "release" },
         { "type": "test", "name": "release" },
         { "type": "package", "name": "release" }
+      ]
+    },
+    {
+      "name": "unix",
+      "steps": [
+        { "type": "configure", "name": "unix" },
+        { "type": "build", "name": "unix" },
+        { "type": "test", "name": "unix" }
       ]
     }
   ]

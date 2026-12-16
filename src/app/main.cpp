@@ -15,6 +15,7 @@ int main()
             libero::platform::activateWindow(libero::kAppName);
             return 0;
         }
+        libero::platform::prepareInput();
 
         const auto appDir = libero::platform::executableDir();
         libero::App app(appDir / "settings.yml", appDir / "models");

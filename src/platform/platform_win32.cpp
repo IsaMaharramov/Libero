@@ -41,6 +41,9 @@ std::filesystem::path executableDir()
     }
 }
 
+// SendInput needs no setup.
+void prepareInput() {}
+
 void scrollWheel(int notches)
 {
     INPUT notch{};
