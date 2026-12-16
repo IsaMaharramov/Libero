@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.4.0 (2026-12-16)
+
+### Added
+
+- `show_eye_openness: true` shows a bar for each eye at the preview's right edge, filled to how open the eye is, with marks at `eye_close_ratio` and `eye_open_ratio`. As settings apply while the app runs, a helper can tune the two ratios while watching where the bars fall.
+- While paused, the preview turns grey, so the state shows at a glance.
+- The README explains how to download and start a release, including the warning Windows shows the first time for an app that is not signed.
+
 ## 3.3.0 (2026-12-16)
 
 ### Added
