@@ -1,5 +1,7 @@
 #include "core/settings.hpp"
 
+#include "core/auto_scroll.hpp"
+
 #include <opencv2/core.hpp>
 
 #include <algorithm>
@@ -8,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 
 namespace libero
@@ -57,18 +60,20 @@ struct Key
 };
 
 // Every key settings.yml may hold, and the setting it fills in.
-std::array<Key, 14> keysOf(Settings& settings)
+std::array<Key, 16> keysOf(Settings& settings)
 {
     return {{
         {"camera", &settings.camera},
         {"scroll_down_winks", &settings.winks.scrollDown},
         {"scroll_up_winks", &settings.winks.scrollUp},
         {"pause_winks", &settings.winks.togglePause},
+        {"auto_scroll_winks", &settings.winks.autoScroll},
         {"count_blinks", &settings.countBlinks},
         {"wink_gap_ms", &settings.winks.gap},
         {"longest_wink_ms", &settings.winks.longest},
         {"scroll_notches", &settings.scrollNotches},
         {"scroll_by_page", &settings.scrollByPage},
+        {"auto_scroll_interval_ms", &settings.autoScrollInterval},
         {"preview_width", &settings.previewWidth},
         {"always_on_top", &settings.alwaysOnTop},
         {"eye_close_ratio", &settings.eyes.closeRatio},
@@ -91,12 +96,25 @@ void readKeys(const cv::FileNode& root, Settings& settings)
     }
 }
 
-// Every command needs its own count, and a single wink is just a blink.
-bool validCounts(const WinkRules& winks)
+// Every command needs its own count, and a single wink is just a blink. The keys
+// are named, as a count chosen before a new command came along can clash with it.
+void checkCounts(const WinkRules& winks)
 {
-    std::array counts{winks.scrollDown, winks.scrollUp, winks.togglePause};
-    std::ranges::sort(counts);
-    return counts.front() >= 2 && counts.back() <= 9 && std::ranges::adjacent_find(counts) == counts.end();
+    const std::array<std::pair<std::string_view, int>, 4> counts{{
+        {"scroll_down_winks", winks.scrollDown},
+        {"scroll_up_winks", winks.scrollUp},
+        {"pause_winks", winks.togglePause},
+        {"auto_scroll_winks", winks.autoScroll},
+    }};
+    for (auto count = counts.begin(); count != counts.end(); ++count)
+    {
+        const auto& [name, value] = *count;
+        check(value >= 2 && value <= 9, std::string(name) + " must be 2 to 9");
+        const auto same =
+            std::find_if(counts.begin(), count, [&](const auto& other) { return other.second == value; });
+        check(same == count,
+              std::string(same->first) + " and " + std::string(name) + " are both " + std::to_string(value));
+    }
 }
 
 void validate(const Settings& settings)
@@ -105,12 +123,16 @@ void validate(const Settings& settings)
     const EyeThresholds& eyes = settings.eyes;
 
     check(settings.camera >= 0, "camera must be 0 or more");
-    check(validCounts(winks), "wink counts must be different numbers from 2 to 9");
+    checkCounts(winks);
     check(winks.gap >= kShortestWinkTiming, "wink_gap_ms must be at least 300");
     check(winks.longest >= kShortestWinkTiming, "longest_wink_ms must be at least 300");
     check(0.0 < eyes.closeRatio && eyes.closeRatio < eyes.openRatio && eyes.openRatio < 1.0,
           "expected 0 < eye_close_ratio < eye_open_ratio < 1");
     check(settings.scrollNotches >= 1 && settings.scrollNotches <= 50, "scroll_notches must be 1 to 50");
+    check(settings.autoScrollInterval >= kShortestAutoScrollInterval &&
+              settings.autoScrollInterval <= kLongestAutoScrollInterval,
+          "auto_scroll_interval_ms must be " + std::to_string(kShortestAutoScrollInterval.count()) + " to " +
+              std::to_string(kLongestAutoScrollInterval.count()));
     check(settings.previewWidth >= 160 && settings.previewWidth <= 1920, "preview_width must be 160 to 1920");
 }
 

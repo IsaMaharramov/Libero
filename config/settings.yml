@@ -13,6 +13,7 @@ camera: 0
 scroll_down_winks: 2
 scroll_up_winks: 3
 pause_winks: 4
+auto_scroll_winks: 5
 
 # If natural blinks run commands you did not mean, set this to false: then only
 # winks with one eye count, and a blink with both eyes never does.
@@ -31,6 +32,12 @@ scroll_notches: 3
 # scroll then moves a whole screen. The keys go to the window you last clicked,
 # while the wheel scrolls the window under the mouse pointer.
 scroll_by_page: false
+
+# After auto_scroll_winks the app scrolls down on its own: a notch, or a page with
+# scroll_by_page, each time this much time has passed. It waits while you look
+# away or close your eyes. While it runs, the scroll down and scroll up winks make
+# it faster and slower, and auto_scroll_winks stop it.
+auto_scroll_interval_ms: 8000
 
 # Camera preview window.
 preview_width: 400

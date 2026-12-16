@@ -1,6 +1,7 @@
 find_package(GTest CONFIG REQUIRED)
 
 add_executable(libero_tests
+    auto_scroll_test.cpp
     controller_test.cpp
     eye_aspect_ratio_test.cpp
     eye_state_test.cpp

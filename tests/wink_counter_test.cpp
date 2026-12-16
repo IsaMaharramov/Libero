@@ -75,9 +75,46 @@ TEST_F(WinkCounterTest, FourWinksPauseAndResume)
     EXPECT_FALSE(counter_.paused());
 }
 
-TEST_F(WinkCounterTest, TooManyWinksDoNothing)
+TEST_F(WinkCounterTest, FiveWinksStartAndStopScrollingOnItsOwn)
 {
     wink(5);
+    EXPECT_EQ(keepOpen(), Commands{Command::ToggleAutoScroll});
+    EXPECT_TRUE(counter_.autoScrolling());
+
+    wink(5);
+    EXPECT_EQ(keepOpen(), Commands{Command::ToggleAutoScroll});
+    EXPECT_FALSE(counter_.autoScrolling());
+}
+
+TEST_F(WinkCounterTest, ScrollCountsSetThePaceWhileScrollingOnItsOwn)
+{
+    wink(5);
+    keepOpen();
+
+    wink(2);
+    EXPECT_EQ(keepOpen(), Commands{Command::Faster});
+    wink(3);
+    EXPECT_EQ(keepOpen(), Commands{Command::Slower});
+}
+
+TEST_F(WinkCounterTest, PauseEndsScrollingOnItsOwn)
+{
+    wink(5);
+    keepOpen();
+    wink(4);
+    keepOpen();
+    EXPECT_FALSE(counter_.autoScrolling());
+
+    wink(5);
+    EXPECT_EQ(keepOpen(), Commands{});
+    wink(4);
+    keepOpen();
+    EXPECT_FALSE(counter_.autoScrolling());
+}
+
+TEST_F(WinkCounterTest, TooManyWinksDoNothing)
+{
+    wink(6);
     EXPECT_EQ(keepOpen(), Commands{});
 }
 

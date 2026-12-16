@@ -13,7 +13,8 @@ constexpr auto kFaceLostTimeout = std::chrono::seconds(1);
 } // namespace
 
 Controller::Controller(const Settings& settings)
-    : eyes_(settings.eyes), winks_(settings.winks), countBlinks_(settings.countBlinks)
+    : eyes_(settings.eyes), winks_(settings.winks), autoScroll_(settings.autoScrollInterval),
+      countBlinks_(settings.countBlinks)
 {
 }
 
@@ -21,10 +22,27 @@ void Controller::configure(const Settings& settings)
 {
     eyes_.setThresholds(settings.eyes);
     winks_.setRules(settings.winks);
+    autoScroll_.configure(settings.autoScrollInterval);
     countBlinks_ = settings.countBlinks;
 }
 
 Command Controller::update(const std::optional<PerEye<double>>& ears, Clock::time_point now)
+{
+    const Command command = readWinks(ears, now);
+    if (command == Command::ToggleAutoScroll)
+        autoScroll_.restart();
+    else if (command == Command::Faster)
+        autoScroll_.faster();
+    else if (command == Command::Slower)
+        autoScroll_.slower();
+
+    // Scrolling on its own waits while the user looks away or rests both eyes.
+    const bool watching = ears && eyes_.calibrated() && eyes_.closedCount() < static_cast<int>(kEyeCount);
+    autoScrollStepDue_ = winks_.autoScrolling() && autoScroll_.advance(watching, now);
+    return command;
+}
+
+Command Controller::readWinks(const std::optional<PerEye<double>>& ears, Clock::time_point now)
 {
     if (!ears)
     {

@@ -55,7 +55,8 @@ TEST_F(SettingsTest, ReadsValues)
     const Settings settings = loadSettings(
         write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\nscroll_by_page: true\n"
               "count_blinks: false\nscroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\n"
-              "eye_close_ratio: 0.5\nshow_eye_openness: true\n"));
+              "eye_close_ratio: 0.5\nshow_eye_openness: true\nauto_scroll_winks: 6\n"
+              "auto_scroll_interval_ms: 3000\n"));
 
     EXPECT_EQ(settings.camera, 2);
     EXPECT_FALSE(settings.alwaysOnTop);
@@ -67,6 +68,8 @@ TEST_F(SettingsTest, ReadsValues)
     EXPECT_EQ(settings.winks.gap, 900ms);
     EXPECT_DOUBLE_EQ(settings.eyes.closeRatio, 0.5);
     EXPECT_TRUE(settings.showEyeOpenness);
+    EXPECT_EQ(settings.winks.autoScroll, 6);
+    EXPECT_EQ(settings.autoScrollInterval, 3s);
 }
 
 TEST_F(SettingsTest, NamesAnUnknownKey)
@@ -86,12 +89,23 @@ TEST_F(SettingsTest, NamesAValueOfTheWrongType)
 
 TEST_F(SettingsTest, RejectsASingleWinkCommand)
 {
-    EXPECT_THROW(loadSettings(write("%YAML:1.0\nscroll_down_winks: 1\n")), std::invalid_argument);
+    EXPECT_EQ(errorFor("%YAML:1.0\nscroll_down_winks: 1\n"),
+              "settings.yml: scroll_down_winks must be 2 to 9");
 }
 
-TEST_F(SettingsTest, RejectsTwoCommandsWithOneCount)
+TEST_F(SettingsTest, NamesTwoCommandsWithOneCount)
 {
-    EXPECT_THROW(loadSettings(write("%YAML:1.0\nscroll_up_winks: 2\n")), std::invalid_argument);
+    EXPECT_EQ(errorFor("%YAML:1.0\nscroll_up_winks: 2\n"),
+              "settings.yml: scroll_down_winks and scroll_up_winks are both 2");
+    // A count chosen before auto-scroll came along.
+    EXPECT_EQ(errorFor("%YAML:1.0\npause_winks: 5\n"),
+              "settings.yml: pause_winks and auto_scroll_winks are both 5");
+}
+
+TEST_F(SettingsTest, RejectsAnAutoScrollIntervalOutOfRange)
+{
+    EXPECT_EQ(errorFor("%YAML:1.0\nauto_scroll_interval_ms: 100\n"),
+              "settings.yml: auto_scroll_interval_ms must be 500 to 300000");
 }
 
 TEST_F(SettingsTest, RejectsATooShortGap)

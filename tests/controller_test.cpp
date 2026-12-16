@@ -26,7 +26,8 @@ class ControllerTest : public ::testing::Test
   protected:
     void SetUp() override { feed(kOpen, 2s); }
 
-    // Feeds the same ratios for `duration` and collects the commands produced.
+    // Feeds the same ratios for `duration`, collects the commands produced and
+    // counts the steps of scrolling on its own.
     Commands feed(const Ears& ears, Clock::duration duration)
     {
         Commands commands;
@@ -34,6 +35,7 @@ class ControllerTest : public ::testing::Test
         {
             if (const Command command = controller_.update(ears, now_); command != Command::None)
                 commands.push_back(command);
+            steps_ += controller_.autoScrollStepDue() ? 1 : 0;
         }
         return commands;
     }
@@ -58,6 +60,7 @@ class ControllerTest : public ::testing::Test
 
     Controller controller_{Settings{}};
     Clock::time_point now_{};
+    int steps_ = 0;
 };
 
 TEST_F(ControllerTest, TwoWinksScrollDown)
@@ -113,13 +116,50 @@ TEST_F(ControllerTest, NewSettingsKeepTheCalibrationAndThePause)
     wink(kLeftWink, 4);
     EXPECT_EQ(keepOpen(), Commands{Command::TogglePause});
 
-    controller_.configure(Settings{.winks = {.togglePause = 5}});
+    controller_.configure(Settings{.winks = {.togglePause = 6}});
     EXPECT_TRUE(controller_.eyes().calibrated());
     EXPECT_TRUE(controller_.winks().paused());
 
-    wink(kLeftWink, 5);
+    wink(kLeftWink, 6);
     EXPECT_EQ(keepOpen(), Commands{Command::TogglePause});
     EXPECT_FALSE(controller_.winks().paused());
+}
+
+TEST_F(ControllerTest, ScrollsOnItsOwnWhileTheUserWatches)
+{
+    controller_.configure(Settings{.autoScrollInterval = 1s});
+    wink(kLeftWink, 5);
+    EXPECT_EQ(keepOpen(), Commands{Command::ToggleAutoScroll});
+    steps_ = 0;
+    feed(kOpen, 3s);
+    EXPECT_EQ(steps_, 3);
+
+    feed(kNoFace, 3s);
+    feed(kBlink, 2s);
+    EXPECT_EQ(steps_, 3);
+    feed(kOpen, 1s);
+    EXPECT_EQ(steps_, 4);
+}
+
+TEST_F(ControllerTest, WinksChangeThePaceOfScrollingOnItsOwn)
+{
+    wink(kLeftWink, 5);
+    keepOpen();
+    wink(kLeftWink, 2);
+    EXPECT_EQ(keepOpen(), Commands{Command::Faster});
+    EXPECT_EQ(controller_.autoScroll().interval(), 6400ms);
+}
+
+TEST_F(ControllerTest, PauseStopsScrollingOnItsOwn)
+{
+    controller_.configure(Settings{.autoScrollInterval = 1s});
+    wink(kLeftWink, 5);
+    keepOpen();
+    wink(kLeftWink, 4);
+    EXPECT_EQ(keepOpen(), Commands{Command::TogglePause});
+    steps_ = 0;
+    feed(kOpen, 3s);
+    EXPECT_EQ(steps_, 0);
 }
 
 class WinksOnlyTest : public ControllerTest

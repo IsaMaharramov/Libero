@@ -1,4 +1,5 @@
 add_library(libero_core STATIC
+    core/auto_scroll.cpp
     core/controller.cpp
     core/eye_aspect_ratio.cpp
     core/eye_state.cpp

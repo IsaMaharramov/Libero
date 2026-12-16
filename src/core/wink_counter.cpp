@@ -31,7 +31,12 @@ Command WinkCounter::update(bool eyesClosed, Clock::time_point now)
     const Command command = pending();
     count_ = 0;
     if (command == Command::TogglePause)
+    {
         paused_ = !paused_;
+        autoScrolling_ = false;
+    }
+    else if (command == Command::ToggleAutoScroll)
+        autoScrolling_ = !autoScrolling_;
     return command;
 }
 
@@ -54,10 +59,12 @@ Command WinkCounter::pending() const
         return Command::TogglePause;
     if (paused_)
         return Command::None;
+    if (count_ == rules_.autoScroll)
+        return Command::ToggleAutoScroll;
     if (count_ == rules_.scrollDown)
-        return Command::ScrollDown;
+        return autoScrolling_ ? Command::Faster : Command::ScrollDown;
     if (count_ == rules_.scrollUp)
-        return Command::ScrollUp;
+        return autoScrolling_ ? Command::Slower : Command::ScrollUp;
     return Command::None;
 }
 
