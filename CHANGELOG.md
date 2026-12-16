@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.5.0 (2026-12-16)
+
+### Added
+
+- Five winks scroll down on its own, a notch every 8 seconds, so a long page can be read without winking for every move. While it runs, two winks make it faster and three slower, five winks stop it, and the preview shows the time between steps. It waits while you look away or close your eyes. `auto_scroll_winks` and `auto_scroll_interval_ms` set the count and the starting pace.
+
+### Changed
+
+- When two commands share a wink count, the error names both keys, such as "settings.yml: pause_winks and auto_scroll_winks are both 5". If you had given a command 5 winks, choose another count for it or for `auto_scroll_winks`.
+- The help at the bottom of the preview lists the winks without the "Winks:" label, so all four commands fit on one line. A narrow preview wraps it between commands, where it used to split a count from its command.
+
 ## 3.4.0 (2026-12-16)
 
 ### Added
