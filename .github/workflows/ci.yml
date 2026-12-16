@@ -79,6 +79,35 @@ jobs:
           path: build/dist/*.zip
           if-no-files-found: error
 
+  # Linux and macOS use the OpenCV their package managers ship, which builds in
+  # minutes where vcpkg takes an hour. YuNet's model needs OpenCV 4.8 or later,
+  # which Debian 13 has.
+  linux:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install the compiler and OpenCV
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates git g++ cmake ninja-build \
+            libopencv-dev libopencv-contrib-dev libgtest-dev
+
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: cmake --workflow --preset unix
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install OpenCV
+        run: brew install ninja opencv googletest
+
+      - name: Build and test
+        run: cmake --workflow --preset unix
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [format, build]
