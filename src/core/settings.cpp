@@ -1,6 +1,7 @@
 #include "core/settings.hpp"
 
 #include "core/auto_scroll.hpp"
+#include "core/setting_keys.hpp"
 
 #include <opencv2/core.hpp>
 
@@ -23,7 +24,7 @@ constexpr std::chrono::milliseconds kShortestWinkTiming{300};
 void check(bool condition, const std::string& message)
 {
     if (!condition)
-        throw std::invalid_argument("settings.yml: " + message);
+        throw std::invalid_argument(message);
 }
 
 void read(const cv::FileNode& node, int& value)
@@ -53,44 +54,15 @@ void read(const cv::FileNode& node, std::chrono::milliseconds& value)
     value = std::chrono::milliseconds(milliseconds);
 }
 
-struct Key
-{
-    std::string_view name;
-    std::variant<int*, double*, bool*, std::chrono::milliseconds*> value;
-};
-
-// Every key settings.yml may hold, and the setting it fills in.
-std::array<Key, 16> keysOf(Settings& settings)
-{
-    return {{
-        {"camera", &settings.camera},
-        {"scroll_down_winks", &settings.winks.scrollDown},
-        {"scroll_up_winks", &settings.winks.scrollUp},
-        {"pause_winks", &settings.winks.togglePause},
-        {"auto_scroll_winks", &settings.winks.autoScroll},
-        {"count_blinks", &settings.countBlinks},
-        {"wink_gap_ms", &settings.winks.gap},
-        {"longest_wink_ms", &settings.winks.longest},
-        {"scroll_notches", &settings.scrollNotches},
-        {"scroll_by_page", &settings.scrollByPage},
-        {"auto_scroll_interval_ms", &settings.autoScrollInterval},
-        {"preview_width", &settings.previewWidth},
-        {"always_on_top", &settings.alwaysOnTop},
-        {"eye_close_ratio", &settings.eyes.closeRatio},
-        {"eye_open_ratio", &settings.eyes.openRatio},
-        {"show_eye_openness", &settings.showEyeOpenness},
-    }};
-}
-
 // A misspelt key would otherwise be skipped without a word, leaving the user to
 // wonder why the setting has no effect.
 void readKeys(const cv::FileNode& root, Settings& settings)
 {
-    const auto keys = keysOf(settings);
+    const auto keys = settingKeys(settings);
     for (const cv::FileNode node : root)
     {
         const std::string name = node.name();
-        const auto key = std::ranges::find(keys, std::string_view(name), &Key::name);
+        const auto key = std::ranges::find(keys, std::string_view(name), &SettingKey::name);
         check(key != keys.end(), "unknown setting \"" + name + "\"");
         std::visit([&node](auto* value) { read(node, *value); }, key->value);
     }
@@ -115,25 +87,6 @@ void checkCounts(const WinkRules& winks)
         check(same == count,
               std::string(same->first) + " and " + std::string(name) + " are both " + std::to_string(value));
     }
-}
-
-void validate(const Settings& settings)
-{
-    const WinkRules& winks = settings.winks;
-    const EyeThresholds& eyes = settings.eyes;
-
-    check(settings.camera >= 0, "camera must be 0 or more");
-    checkCounts(winks);
-    check(winks.gap >= kShortestWinkTiming, "wink_gap_ms must be at least 300");
-    check(winks.longest >= kShortestWinkTiming, "longest_wink_ms must be at least 300");
-    check(0.0 < eyes.closeRatio && eyes.closeRatio < eyes.openRatio && eyes.openRatio < 1.0,
-          "expected 0 < eye_close_ratio < eye_open_ratio < 1");
-    check(settings.scrollNotches >= 1 && settings.scrollNotches <= 50, "scroll_notches must be 1 to 50");
-    check(settings.autoScrollInterval >= kShortestAutoScrollInterval &&
-              settings.autoScrollInterval <= kLongestAutoScrollInterval,
-          "auto_scroll_interval_ms must be " + std::to_string(kShortestAutoScrollInterval.count()) + " to " +
-              std::to_string(kLongestAutoScrollInterval.count()));
-    check(settings.previewWidth >= 160 && settings.previewWidth <= 1920, "preview_width must be 160 to 1920");
 }
 
 // OpenCV reports a syntax error as "<file>(<line>): <problem>". Version 4.12 puts
@@ -173,12 +126,38 @@ cv::FileStorage openStorage(const std::filesystem::path& file)
 
 } // namespace
 
+void checkSettings(const Settings& settings)
+{
+    const WinkRules& winks = settings.winks;
+    const EyeThresholds& eyes = settings.eyes;
+
+    check(settings.camera >= 0, "camera must be 0 or more");
+    checkCounts(winks);
+    check(winks.gap >= kShortestWinkTiming, "wink_gap_ms must be at least 300");
+    check(winks.longest >= kShortestWinkTiming, "longest_wink_ms must be at least 300");
+    check(0.0 < eyes.closeRatio && eyes.closeRatio < eyes.openRatio && eyes.openRatio < 1.0,
+          "expected 0 < eye_close_ratio < eye_open_ratio < 1");
+    check(settings.scrollNotches >= 1 && settings.scrollNotches <= 50, "scroll_notches must be 1 to 50");
+    check(settings.autoScrollInterval >= kShortestAutoScrollInterval &&
+              settings.autoScrollInterval <= kLongestAutoScrollInterval,
+          "auto_scroll_interval_ms must be " + std::to_string(kShortestAutoScrollInterval.count()) + " to " +
+              std::to_string(kLongestAutoScrollInterval.count()));
+    check(settings.previewWidth >= 160 && settings.previewWidth <= 1920, "preview_width must be 160 to 1920");
+}
+
 Settings loadSettings(const std::filesystem::path& file)
 {
     Settings settings;
-    if (std::filesystem::exists(file))
-        readKeys(openStorage(file).root(), settings);
-    validate(settings);
+    try
+    {
+        if (std::filesystem::exists(file))
+            readKeys(openStorage(file).root(), settings);
+        checkSettings(settings);
+    }
+    catch (const std::invalid_argument& error)
+    {
+        throw std::invalid_argument("settings.yml: " + std::string(error.what()));
+    }
     return settings;
 }
 

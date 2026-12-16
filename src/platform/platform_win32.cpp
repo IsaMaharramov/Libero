@@ -1,4 +1,5 @@
 #include "platform/platform.hpp"
+#include "platform/win32_preview.hpp"
 
 #include <windows.h>
 
@@ -16,14 +17,14 @@ namespace
 // The icon resource in version.rc.
 constexpr int kIconId = 1;
 
+} // namespace
+
 // OpenCV registers its top-level windows under this class. Matching it as well as
 // the title keeps an Explorer folder of the same name from being picked.
 HWND findPreview(const std::string& title)
 {
     return FindWindowA("Main HighGUI class", title.c_str());
 }
-
-} // namespace
 
 std::filesystem::path executableDir()
 {
@@ -49,6 +50,15 @@ void scrollWheel(int notches)
 
     std::vector<INPUT> inputs(static_cast<std::size_t>(std::abs(notches)), notch);
     SendInput(static_cast<UINT>(inputs.size()), inputs.data(), static_cast<int>(sizeof(INPUT)));
+}
+
+void turnWheel(int delta)
+{
+    INPUT turn{};
+    turn.type = INPUT_MOUSE;
+    turn.mi.dwFlags = MOUSEEVENTF_WHEEL;
+    turn.mi.mouseData = static_cast<DWORD>(delta);
+    SendInput(1, &turn, static_cast<int>(sizeof(INPUT)));
 }
 
 void pressKey(Key key)

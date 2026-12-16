@@ -27,7 +27,7 @@ class ControllerTest : public ::testing::Test
     void SetUp() override { feed(kOpen, 2s); }
 
     // Feeds the same ratios for `duration`, collects the commands produced and
-    // counts the steps of scrolling on its own.
+    // adds up how far scrolling on its own moves.
     Commands feed(const Ears& ears, Clock::duration duration)
     {
         Commands commands;
@@ -35,7 +35,7 @@ class ControllerTest : public ::testing::Test
         {
             if (const Command command = controller_.update(ears, now_); command != Command::None)
                 commands.push_back(command);
-            steps_ += controller_.autoScrollStepDue() ? 1 : 0;
+            moved_ += controller_.autoScrollMove();
         }
         return commands;
     }
@@ -60,8 +60,26 @@ class ControllerTest : public ::testing::Test
 
     Controller controller_{Settings{}};
     Clock::time_point now_{};
-    int steps_ = 0;
+    int moved_ = 0;
 };
+
+TEST_F(ControllerTest, ASetupMeasuresWinksInsteadOfCountingThem)
+{
+    controller_.startSetup();
+    for (int i = 0; i < WinkSetup::kWinks - 1; ++i)
+        wink(kLeftWink);
+    EXPECT_EQ(keepOpen(), Commands{});
+    EXPECT_FALSE(controller_.takeFinishedSetup());
+
+    wink(kLeftWink);
+    const auto setup = controller_.takeFinishedSetup();
+    ASSERT_TRUE(setup);
+    EXPECT_EQ(setup->winks(), WinkSetup::kWinks);
+    EXPECT_EQ(controller_.setup(), nullptr);
+
+    wink(kLeftWink, 2);
+    EXPECT_EQ(keepOpen(), Commands{Command::ScrollDown});
+}
 
 TEST_F(ControllerTest, TwoWinksScrollDown)
 {
@@ -127,18 +145,38 @@ TEST_F(ControllerTest, NewSettingsKeepTheCalibrationAndThePause)
 
 TEST_F(ControllerTest, ScrollsOnItsOwnWhileTheUserWatches)
 {
-    controller_.configure(Settings{.autoScrollInterval = 1s});
+    controller_.configure(Settings{.autoScrollInterval = 1s, .smoothAutoScroll = false});
     wink(kLeftWink, 5);
     EXPECT_EQ(keepOpen(), Commands{Command::ToggleAutoScroll});
-    steps_ = 0;
+    moved_ = 0;
     feed(kOpen, 3s);
-    EXPECT_EQ(steps_, 3);
+    EXPECT_EQ(moved_, 3 * kUnitsPerStep);
 
     feed(kNoFace, 3s);
     feed(kBlink, 2s);
-    EXPECT_EQ(steps_, 3);
+    EXPECT_EQ(moved_, 3 * kUnitsPerStep);
     feed(kOpen, 1s);
-    EXPECT_EQ(steps_, 4);
+    EXPECT_EQ(moved_, 4 * kUnitsPerStep);
+}
+
+TEST_F(ControllerTest, ScrollsSmoothlyByDefault)
+{
+    controller_.configure(Settings{.autoScrollInterval = 1s});
+    wink(kLeftWink, 5);
+    keepOpen();
+    moved_ = 0;
+    feed(kOpen, 3s);
+    EXPECT_NEAR(moved_, 3 * kUnitsPerStep, 2);
+}
+
+TEST_F(ControllerTest, ScrollsAWholePageAtATime)
+{
+    controller_.configure(Settings{.scrollByPage = true, .autoScrollInterval = 1s});
+    wink(kLeftWink, 5);
+    keepOpen();
+    moved_ = 0;
+    feed(kOpen, 3s);
+    EXPECT_EQ(moved_, 3 * kUnitsPerStep);
 }
 
 TEST_F(ControllerTest, WinksChangeThePaceOfScrollingOnItsOwn)
@@ -157,9 +195,9 @@ TEST_F(ControllerTest, PauseStopsScrollingOnItsOwn)
     keepOpen();
     wink(kLeftWink, 4);
     EXPECT_EQ(keepOpen(), Commands{Command::TogglePause});
-    steps_ = 0;
+    moved_ = 0;
     feed(kOpen, 3s);
-    EXPECT_EQ(steps_, 0);
+    EXPECT_EQ(moved_, 0);
 }
 
 class WinksOnlyTest : public ControllerTest

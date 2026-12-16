@@ -25,6 +25,7 @@ class SettingsWatcher
 
     // Why the latest edit cannot be used, or empty.
     const std::string& error() const { return error_; }
+    const std::filesystem::path& file() const { return file_; }
 
   private:
     std::filesystem::path file_;

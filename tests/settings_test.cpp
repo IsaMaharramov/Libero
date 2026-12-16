@@ -56,7 +56,7 @@ TEST_F(SettingsTest, ReadsValues)
         write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\nscroll_by_page: true\n"
               "count_blinks: false\nscroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\n"
               "eye_close_ratio: 0.5\nshow_eye_openness: true\nauto_scroll_winks: 6\n"
-              "auto_scroll_interval_ms: 3000\n"));
+              "auto_scroll_interval_ms: 3000\nsmooth_auto_scroll: false\n"));
 
     EXPECT_EQ(settings.camera, 2);
     EXPECT_FALSE(settings.alwaysOnTop);
@@ -70,6 +70,7 @@ TEST_F(SettingsTest, ReadsValues)
     EXPECT_TRUE(settings.showEyeOpenness);
     EXPECT_EQ(settings.winks.autoScroll, 6);
     EXPECT_EQ(settings.autoScrollInterval, 3s);
+    EXPECT_FALSE(settings.smoothAutoScroll);
 }
 
 TEST_F(SettingsTest, NamesAnUnknownKey)

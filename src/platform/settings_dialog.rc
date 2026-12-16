@@ -1,0 +1,55 @@
+#include <winres.h>
+
+#include "settings_dialog_ids.h"
+
+// Sizes are in dialog units, which follow the font, so the window scales with
+// the screen's text size.
+IDD_SETTINGS DIALOGEX 0, 0, 297, 244
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "LiberoScroller settings"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Winks", IDC_STATIC, 7, 7, 138, 126
+    LTEXT           "Scroll down winks", IDC_STATIC, 15, 22, 80, 8
+    EDITTEXT        IDC_SCROLL_DOWN_WINKS, 98, 19, 40, 14, ES_NUMBER
+    LTEXT           "Scroll up winks", IDC_STATIC, 15, 38, 80, 8
+    EDITTEXT        IDC_SCROLL_UP_WINKS, 98, 35, 40, 14, ES_NUMBER
+    LTEXT           "Pause winks", IDC_STATIC, 15, 54, 80, 8
+    EDITTEXT        IDC_PAUSE_WINKS, 98, 51, 40, 14, ES_NUMBER
+    LTEXT           "Auto-scroll winks", IDC_STATIC, 15, 70, 80, 8
+    EDITTEXT        IDC_AUTO_SCROLL_WINKS, 98, 67, 40, 14, ES_NUMBER
+    LTEXT           "Wink gap (ms)", IDC_STATIC, 15, 86, 80, 8
+    EDITTEXT        IDC_WINK_GAP, 98, 83, 40, 14, ES_NUMBER
+    LTEXT           "Longest wink (ms)", IDC_STATIC, 15, 102, 80, 8
+    EDITTEXT        IDC_LONGEST_WINK, 98, 99, 40, 14, ES_NUMBER
+    AUTOCHECKBOX    "Count blinks", IDC_COUNT_BLINKS, 15, 117, 120, 10
+
+    GROUPBOX        "Camera and window", IDC_STATIC, 7, 139, 138, 62
+    LTEXT           "Camera", IDC_STATIC, 15, 154, 80, 8
+    EDITTEXT        IDC_CAMERA, 98, 151, 40, 14, ES_NUMBER
+    LTEXT           "Preview width", IDC_STATIC, 15, 170, 80, 8
+    EDITTEXT        IDC_PREVIEW_WIDTH, 98, 167, 40, 14, ES_NUMBER
+    AUTOCHECKBOX    "Always on top", IDC_ALWAYS_ON_TOP, 15, 185, 120, 10
+
+    GROUPBOX        "Scrolling", IDC_STATIC, 152, 7, 138, 78
+    LTEXT           "Scroll notches", IDC_STATIC, 160, 22, 80, 8
+    EDITTEXT        IDC_SCROLL_NOTCHES, 243, 19, 40, 14, ES_NUMBER
+    AUTOCHECKBOX    "Scroll by page", IDC_SCROLL_BY_PAGE, 160, 37, 120, 10
+    LTEXT           "Auto-scroll interval (ms)", IDC_STATIC, 160, 54, 80, 8
+    EDITTEXT        IDC_AUTO_SCROLL_INTERVAL, 243, 51, 40, 14, ES_NUMBER
+    AUTOCHECKBOX    "Smooth auto-scroll", IDC_SMOOTH_AUTO_SCROLL, 160, 69, 120, 10
+
+    GROUPBOX        "Eyes", IDC_STATIC, 152, 91, 138, 62
+    LTEXT           "Eye close ratio", IDC_STATIC, 160, 106, 80, 8
+    EDITTEXT        IDC_EYE_CLOSE_RATIO, 243, 103, 40, 14
+    LTEXT           "Eye open ratio", IDC_STATIC, 160, 122, 80, 8
+    EDITTEXT        IDC_EYE_OPEN_RATIO, 243, 119, 40, 14
+    AUTOCHECKBOX    "Show eye openness", IDC_SHOW_EYE_OPENNESS, 160, 137, 120, 10
+
+    LTEXT           "The setup fits the winks and eye ratios to how you wink.", IDC_STATIC, 160, 163, 128, 16
+    PUSHBUTTON      "Run setup", IDC_RUN_SETUP, 160, 183, 60, 14
+
+    LTEXT           "", IDC_ERROR, 7, 207, 283, 10
+    DEFPUSHBUTTON   "Save", IDOK, 176, 223, 55, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 235, 223, 55, 14
+END

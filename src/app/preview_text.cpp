@@ -23,6 +23,12 @@ std::string seconds(std::chrono::milliseconds time)
     return count < 10 ? std::format("{:.1f} s", count) : std::format("{:.0f} s", count);
 }
 
+// The pace of scrolling on its own, such as "8.0 s per notch".
+std::string paceText(const PreviewState& state)
+{
+    return seconds(state.autoScrollInterval) + (state.scrollByPage ? " per page" : " per notch");
+}
+
 std::string commandName(Command command, const WinkCounter& winks)
 {
     switch (command)
@@ -59,9 +65,9 @@ std::string doneText(const PreviewState& state)
         // Once started, the usual status names the pace.
         return state.winks.autoScrolling() ? "" : "Stopped scrolling";
     case Command::Faster:
-        return "Faster: every " + seconds(state.autoScrollInterval);
+        return "Faster: " + paceText(state);
     case Command::Slower:
-        return "Slower: every " + seconds(state.autoScrollInterval);
+        return "Slower: " + paceText(state);
     case Command::None:
         break;
     }
@@ -80,7 +86,7 @@ std::string statusText(const PreviewState& state)
             return done;
         if (winks.paused())
             return "Paused";
-        return winks.autoScrolling() ? "Scrolling every " + seconds(state.autoScrollInterval) : "Ready";
+        return winks.autoScrolling() ? "Scrolling: " + paceText(state) : "Ready";
     }
 
     std::string text = std::to_string(winks.count()) + (winks.count() == 1 ? " wink" : " winks");
@@ -115,8 +121,20 @@ std::string helpText(const WinkCounter& winks)
                      {rules.autoScroll, "auto-scroll"}});
 }
 
+PreviewText setupText(const PreviewState& state)
+{
+    const std::string winks = std::to_string(WinkSetup::kWinks);
+    if (!state.eyes.calibrated())
+        return {"Setup: keep your eyes open", "Then wink " + winks + " times as you would to scroll"};
+    const int seen = state.setup->winks();
+    return {seen == 0 ? "Setup: wink " + winks + " times" : std::format("Setup: {} of {} winks", seen, winks),
+            "Wink as you would to scroll"};
+}
+
 PreviewText trackingText(const PreviewState& state, double brightness)
 {
+    if (state.landmarks && state.setup)
+        return setupText(state);
     if (state.landmarks)
         return {statusText(state), helpText(state.winks)};
     if (brightness < kDarkImage)

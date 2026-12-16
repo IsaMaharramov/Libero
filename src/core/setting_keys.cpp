@@ -1,0 +1,30 @@
+#include "core/setting_keys.hpp"
+
+namespace libero
+{
+
+std::array<SettingKey, kSettingCount> settingKeys(Settings& settings)
+{
+    return {{
+        {"run_setup", &settings.runSetup},
+        {"camera", &settings.camera},
+        {"scroll_down_winks", &settings.winks.scrollDown},
+        {"scroll_up_winks", &settings.winks.scrollUp},
+        {"pause_winks", &settings.winks.togglePause},
+        {"auto_scroll_winks", &settings.winks.autoScroll},
+        {"count_blinks", &settings.countBlinks},
+        {"wink_gap_ms", &settings.winks.gap},
+        {"longest_wink_ms", &settings.winks.longest},
+        {"scroll_notches", &settings.scrollNotches},
+        {"scroll_by_page", &settings.scrollByPage},
+        {"auto_scroll_interval_ms", &settings.autoScrollInterval},
+        {"smooth_auto_scroll", &settings.smoothAutoScroll},
+        {"preview_width", &settings.previewWidth},
+        {"always_on_top", &settings.alwaysOnTop},
+        {"eye_close_ratio", &settings.eyes.closeRatio},
+        {"eye_open_ratio", &settings.eyes.openRatio},
+        {"show_eye_openness", &settings.showEyeOpenness},
+    }};
+}
+
+} // namespace libero

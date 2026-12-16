@@ -23,7 +23,9 @@ class PreviewTextTest : public ::testing::Test
                                  .lastCommand = lastCommand_,
                                  .fps = 30.0,
                                  .notice = notice_,
-                                 .autoScrollInterval = autoScrollInterval_};
+                                 .autoScrollInterval = autoScrollInterval_,
+                                 .scrollByPage = scrollByPage_,
+                                 .setup = setup_ ? &*setup_ : nullptr};
         return describe(state, brightness);
     }
 
@@ -55,9 +57,34 @@ class PreviewTextTest : public ::testing::Test
     Command lastCommand_ = Command::None;
     std::string notice_;
     std::chrono::milliseconds autoScrollInterval_ = 8s;
+    bool scrollByPage_ = false;
+    std::optional<WinkSetup> setup_;
     // A real clock reads long after its epoch.
     Clock::time_point now_ = Clock::time_point{} + 1h;
 };
+
+TEST_F(PreviewTextTest, GuidesThroughTheSetup)
+{
+    setup_.emplace();
+    EXPECT_EQ(shown().status, "Setup: keep your eyes open");
+    EXPECT_EQ(shown().help, "Then wink 3 times as you would to scroll");
+
+    calibrate();
+    EXPECT_EQ(shown().status, "Setup: wink 3 times");
+    EXPECT_EQ(shown().help, "Wink as you would to scroll");
+
+    setup_->update(1.0, now_);
+    setup_->update(0.2, now_ + 100ms);
+    setup_->update(1.0, now_ + 300ms);
+    EXPECT_EQ(shown().status, "Setup: 1 of 3 winks");
+}
+
+TEST_F(PreviewTextTest, AsksForAFaceBeforeTheSetup)
+{
+    setup_.emplace();
+    face_.reset();
+    EXPECT_EQ(shown().status, "No face in view");
+}
 
 TEST_F(PreviewTextTest, AsksForLightWhenNoFaceIsFoundInADarkImage)
 {
@@ -113,11 +140,21 @@ TEST_F(PreviewTextTest, NamesThePaceWhileScrollingOnItsOwn)
     calibrate();
     wink(5);
     feed(false, 1s);
-    EXPECT_EQ(shown().status, "Scrolling every 8.0 s");
+    EXPECT_EQ(shown().status, "Scrolling: 8.0 s per notch");
     EXPECT_EQ(shown().help, "2 faster, 3 slower, 4 pause, 5 stop");
 
     wink(2);
     EXPECT_EQ(shown().status, "2 winks: faster");
+}
+
+TEST_F(PreviewTextTest, NamesAPageAsTheStepOfPageScrolling)
+{
+    calibrate();
+    wink(5);
+    feed(false, 1s);
+    scrollByPage_ = true;
+    autoScrollInterval_ = 60s;
+    EXPECT_EQ(shown().status, "Scrolling: 60 s per page");
 }
 
 TEST_F(PreviewTextTest, NamesTheNewPace)
@@ -127,11 +164,11 @@ TEST_F(PreviewTextTest, NamesTheNewPace)
     feed(false, 1s);
     lastCommand_ = Command::Faster;
     autoScrollInterval_ = 6400ms;
-    EXPECT_EQ(shown().status, "Faster: every 6.4 s");
+    EXPECT_EQ(shown().status, "Faster: 6.4 s per notch");
 
     lastCommand_ = Command::Slower;
     autoScrollInterval_ = 12400ms;
-    EXPECT_EQ(shown().status, "Slower: every 12 s");
+    EXPECT_EQ(shown().status, "Slower: 12 s per notch");
 }
 
 TEST_F(PreviewTextTest, SaysWhenScrollingOnItsOwnStops)

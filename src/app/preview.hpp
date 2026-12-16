@@ -3,6 +3,7 @@
 #include "core/eye_state.hpp"
 #include "core/landmarks.hpp"
 #include "core/wink_counter.hpp"
+#include "core/wink_setup.hpp"
 
 #include <opencv2/core.hpp>
 
@@ -23,7 +24,9 @@ struct PreviewState
     double fps;
     std::string_view notice; // shown in place of the help, such as a settings error
     bool showEyeOpenness = false;
-    std::chrono::milliseconds autoScrollInterval{}; // the pace of scrolling on its own
+    std::chrono::milliseconds autoScrollInterval{}; // the time scrolling on its own takes a step
+    bool scrollByPage = false;                      // whether a step is a page rather than a notch
+    const WinkSetup* setup = nullptr;               // the setup while it runs
 };
 
 // The preview's text: the status at the top and help at the bottom.

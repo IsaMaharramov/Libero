@@ -8,12 +8,14 @@
 #include "core/settings.hpp"
 #include "core/settings_watcher.hpp"
 #include "core/wink_counter.hpp"
+#include "core/wink_setup.hpp"
 
 #include <opencv2/core.hpp>
 
 #include <filesystem>
 #include <future>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace libero
@@ -46,7 +48,13 @@ class App
     void execute(Command command, Clock::time_point now);
     // Applies an edit of settings.yml once it can be read.
     void reloadSettings(Clock::time_point now);
-    // A settings error, or word that new settings apply, while it is shown.
+    // Opens the settings window. What it saves arrives through the settings file.
+    void editSettings() const;
+    // Applies and saves the settings the setup fitted to the user's winks.
+    void finishSetup(const WinkSetup& setup, Clock::time_point now);
+    // Shows `text` in place of the help for a moment.
+    void showNote(std::string text, Clock::time_point now);
+    // A settings error, or a note while it is shown.
     std::string_view notice(Clock::time_point now) const;
 
     // Watching starts before the first read, so that no edit slips in between.
@@ -59,7 +67,8 @@ class App
     FrameRate frameRate_;
     Command lastCommand_ = Command::None;
     Clock::time_point lastCommandAt_{};
-    Clock::time_point settingsChangedAt_{};
+    std::string note_;
+    Clock::time_point noteAt_{};
     cv::Size previewSize_; // in logical pixels, from the last camera frame
 };
 

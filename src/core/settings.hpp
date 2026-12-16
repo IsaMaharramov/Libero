@@ -11,12 +11,17 @@ namespace libero
 
 struct Settings
 {
+    // Fits the eye ratios and wink times to how the user winks, at the next start
+    // or as soon as it is set. The setup turns it off when it is done.
+    bool runSetup = true;
     int camera = 0;
     int scrollNotches = 3;
     // Page Up and Page Down in place of the mouse wheel, to move a screen at a time.
     bool scrollByPage = false;
     // Scrolling on its own moves a notch, or a page, each time this has passed.
     std::chrono::milliseconds autoScrollInterval{8000};
+    // The wheel turns a little at a time, so text glides rather than jumps.
+    bool smoothAutoScroll = true;
     int previewWidth = 400;
     bool alwaysOnTop = true;
     // A bar for each eye in the preview, to help tune the eye ratios.
@@ -34,5 +39,14 @@ struct Settings
 // its default. An unknown key, a value of the wrong type or one that breaks the
 // wink rules or ranges throws.
 Settings loadSettings(const std::filesystem::path& file);
+
+// Writes the settings into the file, changing only their values: comments and
+// the order of the keys stay. Keys the file lacks go at its end. Throws
+// std::runtime_error if the file cannot be written.
+void saveSettings(const std::filesystem::path& file, const Settings& settings);
+
+// Throws std::invalid_argument, naming the key, if a setting is out of range or
+// two commands have the same wink count.
+void checkSettings(const Settings& settings);
 
 } // namespace libero

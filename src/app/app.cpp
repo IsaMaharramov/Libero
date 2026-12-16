@@ -4,14 +4,18 @@
 #include "app/preview_text.hpp"
 #include "core/eye_aspect_ratio.hpp"
 #include "platform/platform.hpp"
+#include "platform/settings_dialog.hpp"
 
 #include <opencv2/core/utility.hpp>
 #include <opencv2/highgui.hpp>
 
 #include <chrono>
+#include <exception>
 #include <future>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace libero
 {
@@ -21,8 +25,8 @@ namespace
 constexpr int kEscapeKey = 27;
 // How long the preview names the command that just ran.
 constexpr auto kCommandShownFor = std::chrono::milliseconds(1500);
-// How long it says that new settings apply.
-constexpr auto kSettingsNoteShownFor = std::chrono::seconds(3);
+// How long it shows a note, such as that new settings apply.
+constexpr auto kNoteShownFor = std::chrono::seconds(3);
 // With no camera there is nothing to track, so the loop only keeps the window alive.
 constexpr int kIdleDelayMs = 100;
 
@@ -48,14 +52,24 @@ std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landma
     return eyeAspectRatios(*landmarks);
 }
 
-// A page with scroll_by_page, else `notches` of the wheel. The wheel scrolls the
-// window under the mouse pointer, the Page keys the window with the keyboard focus.
-void scroll(bool up, int notches, const Settings& settings)
+// The wheel scrolls the window under the mouse pointer, the Page keys the window
+// with the keyboard focus.
+void scroll(bool up, const Settings& settings)
 {
     if (settings.scrollByPage)
         platform::pressKey(up ? platform::Key::PageUp : platform::Key::PageDown);
     else
-        platform::scrollWheel(up ? notches : -notches);
+        platform::scrollWheel(up ? settings.scrollNotches : -settings.scrollNotches);
+}
+
+// Scrolling on its own turns the wheel by `units` of a notch, or with
+// scroll_by_page presses Page Down for a step.
+void scrollOnItsOwn(int units, const Settings& settings)
+{
+    if (settings.scrollByPage)
+        platform::pressKey(platform::Key::PageDown);
+    else
+        platform::turnWheel(-units);
 }
 
 } // namespace
@@ -66,6 +80,8 @@ App::App(const std::filesystem::path& settingsFile, const std::filesystem::path&
       camera_(settings_.camera), controller_(settings_),
       previewSize_(settings_.previewWidth, settings_.previewWidth * 3 / 4)
 {
+    if (settings_.runSetup)
+        controller_.startSetup();
 }
 
 void App::run()
@@ -87,8 +103,11 @@ void App::run()
         reloadSettings(Clock::now());
         const bool live = camera_.read(frame);
         cv::imshow(kAppName, nextPreview(live, frame));
-        if (cv::waitKey(live ? 1 : kIdleDelayMs) == kEscapeKey || windowClosed())
+        const int key = cv::waitKey(live ? 1 : kIdleDelayMs);
+        if (key == kEscapeKey || windowClosed())
             return;
+        if (key == 's' || key == 'S')
+            editSettings();
     }
 }
 
@@ -117,10 +136,10 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
     cv::flip(frame, frame, 1);
     const auto landmarks = tracker.track(frame, now);
     execute(controller_.update(measureEyes(landmarks), now), now);
-    // A step of scrolling on its own is one notch, so the text moves a little at a
-    // time and stays easy to follow, or one page with scroll_by_page.
-    if (controller_.autoScrollStepDue())
-        scroll(false, 1, settings_);
+    if (const int units = controller_.autoScrollMove(); units > 0)
+        scrollOnItsOwn(units, settings_);
+    if (const auto setup = controller_.takeFinishedSetup())
+        finishSetup(*setup, now);
 
     const PreviewState state{
         .landmarks = landmarks,
@@ -131,6 +150,8 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
         .notice = notice(now),
         .showEyeOpenness = settings_.showEyeOpenness,
         .autoScrollInterval = controller_.autoScroll().interval(),
+        .scrollByPage = settings_.scrollByPage,
+        .setup = controller_.setup(),
     };
     previewSize_ = {settings_.previewWidth, settings_.previewWidth * frame.rows / frame.cols};
     return renderPreview(frame, settings_.previewWidth, scale, state);
@@ -150,30 +171,63 @@ void App::execute(Command command, Clock::time_point now)
     lastCommand_ = command;
     lastCommandAt_ = now;
     if (command == Command::ScrollDown || command == Command::ScrollUp)
-        scroll(command == Command::ScrollUp, settings_.scrollNotches, settings_);
+        scroll(command == Command::ScrollUp, settings_);
 }
 
 void App::reloadSettings(Clock::time_point now)
 {
     const std::optional<Settings> next = settingsFile_.poll(now);
-    if (!next)
+    if (!next || *next == settings_)
         return;
     if (next->camera != settings_.camera)
         camera_.switchTo(next->camera);
     if (next->alwaysOnTop != settings_.alwaysOnTop)
         keepOnTop(next->alwaysOnTop);
     controller_.configure(*next);
+    if (next->runSetup && !controller_.setup())
+        controller_.startSetup();
     // The next camera frame sets the height; until then the shape stays.
     previewSize_ = {next->previewWidth, next->previewWidth * previewSize_.height / previewSize_.width};
     settings_ = *next;
-    settingsChangedAt_ = now;
+    showNote("Settings updated", now);
+}
+
+void App::editSettings() const
+{
+    platform::showSettingsDialog(kAppName, settingsFile_.file(), settings_);
+}
+
+// The settings stay fitted for this run even if they cannot be saved.
+void App::finishSetup(const WinkSetup& setup, Clock::time_point now)
+{
+    Settings fitted = setup.fitted(settings_);
+    fitted.runSetup = false;
+    controller_.configure(fitted);
+    settings_ = fitted;
+    try
+    {
+        saveSettings(settingsFile_.file(), fitted);
+        showNote(setup.winks() > 0 ? "Setup done, settings saved"
+                                   : "Setup saw no winks. Press S to run it again",
+                 now);
+    }
+    catch (const std::exception& error)
+    {
+        showNote(error.what(), now);
+    }
+}
+
+void App::showNote(std::string text, Clock::time_point now)
+{
+    note_ = std::move(text);
+    noteAt_ = now;
 }
 
 std::string_view App::notice(Clock::time_point now) const
 {
     if (!settingsFile_.error().empty())
         return settingsFile_.error();
-    return now - settingsChangedAt_ < kSettingsNoteShownFor ? "Settings updated" : "";
+    return now - noteAt_ < kNoteShownFor ? std::string_view(note_) : std::string_view();
 }
 
 } // namespace libero

@@ -13,6 +13,10 @@ std::filesystem::path executableDir();
 // Sends mouse-wheel notches to the window under the pointer. Positive scrolls up.
 void scrollWheel(int notches);
 
+// Turns the wheel by `delta`, of which a notch is 120, as a wheel that spins
+// freely does. Apps that scroll smoothly move by that share of a notch.
+void turnWheel(int delta);
+
 enum class Key
 {
     PageUp,

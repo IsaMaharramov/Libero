@@ -5,9 +5,12 @@ add_library(libero_core STATIC
     core/eye_state.cpp
     core/face_search.cpp
     core/frame_rate.cpp
+    core/setting_keys.cpp
     core/settings.cpp
     core/settings_watcher.cpp
+    core/settings_writer.cpp
     core/wink_counter.cpp
+    core/wink_setup.cpp
 )
 target_include_directories(libero_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(libero_core
@@ -28,6 +31,9 @@ add_executable(liberoscroller WIN32
     app/preview.cpp
     app/preview_text.cpp
     platform/platform_win32.cpp
+    platform/settings_dialog_win32.cpp
+    platform/settings_fields_win32.cpp
+    platform/settings_dialog.rc
     platform/liberoscroller.manifest
     "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
 )

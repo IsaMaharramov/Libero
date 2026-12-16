@@ -2,7 +2,13 @@
 ---
 # LiberoScroller settings. Times are in milliseconds.
 # Keep the first line as it is: the settings reader needs it.
-# Changes apply a moment after you save this file, while the app runs.
+# Changes apply a moment after you save this file, while the app runs. You can
+# also change them in the settings window: press S in the preview.
+
+# The setup asks you to wink a few times and fits the eye ratios and wink times
+# below to how you wink. It runs on the first start and then sets this to false.
+# Set it to true, or press Run setup in the settings window, to run it again.
+run_setup: true
 
 # Webcam to use: 0 is the default camera.
 camera: 0
@@ -38,6 +44,11 @@ scroll_by_page: false
 # away or close your eyes. While it runs, the scroll down and scroll up winks make
 # it faster and slower, and auto_scroll_winks stop it.
 auto_scroll_interval_ms: 8000
+
+# Auto-scroll turns the wheel a little at a time, so text glides in browsers
+# instead of jumping a notch. If an app does not move at all while auto-scrolling,
+# set this to false: the wheel then turns a whole notch at a time.
+smooth_auto_scroll: true
 
 # Camera preview window.
 preview_width: 400

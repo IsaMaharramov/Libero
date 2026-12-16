@@ -22,10 +22,14 @@ std::chrono::milliseconds scaled(std::chrono::milliseconds interval, double fact
 
 } // namespace
 
-AutoScroll::AutoScroll(std::chrono::milliseconds interval) : configured_(interval), interval_(interval) {}
-
-void AutoScroll::configure(std::chrono::milliseconds interval)
+AutoScroll::AutoScroll(std::chrono::milliseconds interval, bool smooth)
+    : configured_(interval), interval_(interval), smooth_(smooth)
 {
+}
+
+void AutoScroll::configure(std::chrono::milliseconds interval, bool smooth)
+{
+    smooth_ = smooth;
     if (interval == configured_)
         return;
     configured_ = interval;
@@ -44,19 +48,28 @@ void AutoScroll::slower()
 
 void AutoScroll::restart()
 {
-    watched_ = {};
+    progress_ = 0.0;
     lastCall_.reset();
 }
 
-bool AutoScroll::advance(bool watching, Clock::time_point now)
+// The progress is a share of a step rather than a time, so a new interval
+// neither loses it nor turns it into several steps at once.
+int AutoScroll::advance(bool watching, Clock::time_point now)
 {
     if (watching && lastCall_)
-        watched_ += std::min<Clock::duration>(now - *lastCall_, kLongestFrame);
+    {
+        const auto elapsed = std::min<Clock::duration>(now - *lastCall_, kLongestFrame);
+        progress_ += std::chrono::duration<double>(elapsed) / interval_;
+    }
     lastCall_ = now;
-    if (watched_ < interval_)
-        return false;
-    watched_ = {};
-    return true;
+
+    int units = 0;
+    if (smooth_)
+        units = static_cast<int>(progress_ * kUnitsPerStep);
+    else if (progress_ >= 1.0)
+        units = kUnitsPerStep;
+    progress_ -= static_cast<double>(units) / kUnitsPerStep;
+    return units;
 }
 
 } // namespace libero
