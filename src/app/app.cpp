@@ -1,7 +1,7 @@
 #include "app/app.hpp"
 
-#include "app/camera.hpp"
 #include "app/preview.hpp"
+#include "app/preview_text.hpp"
 #include "core/eye_aspect_ratio.hpp"
 #include "platform/platform.hpp"
 
@@ -11,7 +11,7 @@
 #include <chrono>
 #include <future>
 #include <optional>
-#include <string>
+#include <string_view>
 
 namespace libero
 {
@@ -21,12 +21,19 @@ namespace
 constexpr int kEscapeKey = 27;
 // How long the preview names the command that just ran.
 constexpr auto kCommandShownFor = std::chrono::milliseconds(1500);
+// How long it says that new settings apply.
+constexpr auto kSettingsNoteShownFor = std::chrono::seconds(3);
 // With no camera there is nothing to track, so the loop only keeps the window alive.
 constexpr int kIdleDelayMs = 100;
 
 bool windowClosed()
 {
     return cv::getWindowProperty(kAppName, cv::WND_PROP_VISIBLE) < 1.0;
+}
+
+void keepOnTop(bool onTop)
+{
+    cv::setWindowProperty(kAppName, cv::WND_PROP_TOPMOST, onTop ? 1.0 : 0.0);
 }
 
 cv::Mat startingScreen(cv::Size size, double scale)
@@ -41,12 +48,23 @@ std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landma
     return eyeAspectRatios(*landmarks);
 }
 
+// The wheel scrolls the window under the mouse pointer, the Page keys the window
+// with the keyboard focus.
+void scroll(bool up, const Settings& settings)
+{
+    if (settings.scrollByPage)
+        platform::pressKey(up ? platform::Key::PageUp : platform::Key::PageDown);
+    else
+        platform::scrollWheel(up ? settings.scrollNotches : -settings.scrollNotches);
+}
+
 } // namespace
 
-App::App(const Settings& settings, const std::filesystem::path& modelDir)
-    : settings_(settings),
+App::App(const std::filesystem::path& settingsFile, const std::filesystem::path& modelDir)
+    : settingsFile_(settingsFile), settings_(loadSettings(settingsFile)),
       loading_(std::async(std::launch::async, [modelDir] { return FaceTracker(modelDir); })),
-      controller_(settings), previewSize_(settings.previewWidth, settings.previewWidth * 3 / 4)
+      camera_(settings_.camera), controller_(settings_),
+      previewSize_(settings_.previewWidth, settings_.previewWidth * 3 / 4)
 {
 }
 
@@ -57,17 +75,17 @@ void App::run()
     cv::setNumThreads(1);
 
     cv::namedWindow(kAppName, cv::WINDOW_AUTOSIZE);
-    cv::setWindowProperty(kAppName, cv::WND_PROP_TOPMOST, settings_.alwaysOnTop ? 1.0 : 0.0);
+    keepOnTop(settings_.alwaysOnTop);
     platform::setWindowIcon(kAppName);
     // The window shows up before the camera opens, which can take a second.
     cv::imshow(kAppName, startingScreen(previewSize_, platform::displayScale(kAppName)));
     cv::waitKey(1);
 
-    Camera camera(settings_.camera);
     cv::Mat frame;
     for (;;)
     {
-        const bool live = camera.read(frame);
+        reloadSettings(Clock::now());
+        const bool live = camera_.read(frame);
         cv::imshow(kAppName, nextPreview(live, frame));
         if (cv::waitKey(live ? 1 : kIdleDelayMs) == kEscapeKey || windowClosed())
             return;
@@ -106,6 +124,7 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
         .winks = controller_.winks(),
         .lastCommand = now - lastCommandAt_ < kCommandShownFor ? lastCommand_ : Command::None,
         .fps = frameRate_.fps(),
+        .notice = notice(now),
     };
     previewSize_ = {settings_.previewWidth, settings_.previewWidth * frame.rows / frame.cols};
     return renderPreview(frame, settings_.previewWidth, scale, state);
@@ -115,9 +134,7 @@ cv::Mat App::onCameraLost(double scale)
 {
     controller_.cancel();
     frameRate_ = {};
-    const PreviewText text{"Waiting for camera " + std::to_string(settings_.camera),
-                           "Close other apps that use the camera"};
-    return renderMessage(previewSize_, scale, text);
+    return renderMessage(previewSize_, scale, describeCameraWait(settings_.camera, notice(Clock::now())));
 }
 
 void App::execute(Command command, Clock::time_point now)
@@ -126,11 +143,31 @@ void App::execute(Command command, Clock::time_point now)
         return;
     lastCommand_ = command;
     lastCommandAt_ = now;
+    if (command == Command::ScrollDown || command == Command::ScrollUp)
+        scroll(command == Command::ScrollUp, settings_);
+}
 
-    if (command == Command::ScrollDown)
-        platform::scrollWheel(-settings_.scrollNotches);
-    else if (command == Command::ScrollUp)
-        platform::scrollWheel(settings_.scrollNotches);
+void App::reloadSettings(Clock::time_point now)
+{
+    const std::optional<Settings> next = settingsFile_.poll(now);
+    if (!next)
+        return;
+    if (next->camera != settings_.camera)
+        camera_.switchTo(next->camera);
+    if (next->alwaysOnTop != settings_.alwaysOnTop)
+        keepOnTop(next->alwaysOnTop);
+    controller_.configure(*next);
+    // The next camera frame sets the height; until then the shape stays.
+    previewSize_ = {next->previewWidth, next->previewWidth * previewSize_.height / previewSize_.width};
+    settings_ = *next;
+    settingsChangedAt_ = now;
+}
+
+std::string_view App::notice(Clock::time_point now) const
+{
+    if (!settingsFile_.error().empty())
+        return settingsFile_.error();
+    return now - settingsChangedAt_ < kSettingsNoteShownFor ? "Settings updated" : "";
 }
 
 } // namespace libero

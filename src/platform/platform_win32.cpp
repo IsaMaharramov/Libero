@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <utility>
@@ -47,6 +48,23 @@ void scrollWheel(int notches)
     notch.mi.mouseData = static_cast<DWORD>(notches > 0 ? WHEEL_DELTA : -WHEEL_DELTA);
 
     std::vector<INPUT> inputs(static_cast<std::size_t>(std::abs(notches)), notch);
+    SendInput(static_cast<UINT>(inputs.size()), inputs.data(), static_cast<int>(sizeof(INPUT)));
+}
+
+void pressKey(Key key)
+{
+    const WORD code = key == Key::PageUp ? VK_PRIOR : VK_NEXT;
+    INPUT press{};
+    press.type = INPUT_KEYBOARD;
+    press.ki.wVk = code;
+    // Some apps read the scan code rather than the key code. The Page keys next to
+    // the arrows are extended keys, unlike their twins on the number pad.
+    press.ki.wScan = static_cast<WORD>(MapVirtualKeyW(code, MAPVK_VK_TO_VSC));
+    press.ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+    INPUT release = press;
+    release.ki.dwFlags |= KEYEVENTF_KEYUP;
+
+    std::array inputs{press, release};
     SendInput(static_cast<UINT>(inputs.size()), inputs.data(), static_cast<int>(sizeof(INPUT)));
 }
 

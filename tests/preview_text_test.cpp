@@ -17,8 +17,12 @@ class PreviewTextTest : public ::testing::Test
   protected:
     PreviewText shown(double brightness = kLitRoom) const
     {
-        const PreviewState state{
-            .landmarks = face_, .eyes = eyes_, .winks = winks_, .lastCommand = lastCommand_, .fps = 30.0};
+        const PreviewState state{.landmarks = face_,
+                                 .eyes = eyes_,
+                                 .winks = winks_,
+                                 .lastCommand = lastCommand_,
+                                 .fps = 30.0,
+                                 .notice = notice_};
         return describe(state, brightness);
     }
 
@@ -48,6 +52,7 @@ class PreviewTextTest : public ::testing::Test
     EyePair eyes_;
     WinkCounter winks_;
     Command lastCommand_ = Command::None;
+    std::string notice_;
     // A real clock reads long after its epoch.
     Clock::time_point now_ = Clock::time_point{} + 1h;
 };
@@ -99,6 +104,20 @@ TEST_F(PreviewTextTest, TellsHowToResumeWhilePaused)
     feed(false, 1s);
     EXPECT_EQ(shown().status, "Paused");
     EXPECT_EQ(shown().help, "Wink 4 times to resume");
+}
+
+TEST_F(PreviewTextTest, ShowsANoticeInPlaceOfTheHelp)
+{
+    notice_ = "settings.yml: scroll_notches must be 1 to 50";
+    EXPECT_EQ(shown().status, "Calibrating: keep your eyes open");
+    EXPECT_EQ(shown().help, notice_);
+}
+
+TEST_F(PreviewTextTest, NamesTheCameraItWaitsFor)
+{
+    EXPECT_EQ(describeCameraWait(1, "").status, "Waiting for camera 1");
+    EXPECT_EQ(describeCameraWait(1, "").help, "Close other apps that use the camera");
+    EXPECT_EQ(describeCameraWait(1, "Settings updated").help, "Settings updated");
 }
 
 } // namespace

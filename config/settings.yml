@@ -2,6 +2,7 @@
 ---
 # LiberoScroller settings. Times are in milliseconds.
 # Keep the first line as it is: the settings reader needs it.
+# Changes apply a moment after you save this file, while the app runs.
 
 # Webcam to use: 0 is the default camera.
 camera: 0
@@ -25,6 +26,11 @@ longest_wink_ms: 1000
 
 # Mouse-wheel notches per scroll. Most apps move three lines per notch.
 scroll_notches: 3
+
+# Set to true to press Page Down and Page Up instead of turning the wheel: each
+# scroll then moves a whole screen. The keys go to the window you last clicked,
+# while the wheel scrolls the window under the mouse pointer.
+scroll_by_page: false
 
 # Camera preview window.
 preview_width: 400

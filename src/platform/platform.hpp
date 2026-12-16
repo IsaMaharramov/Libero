@@ -13,6 +13,15 @@ std::filesystem::path executableDir();
 // Sends mouse-wheel notches to the window under the pointer. Positive scrolls up.
 void scrollWheel(int notches);
 
+enum class Key
+{
+    PageUp,
+    PageDown,
+};
+
+// Presses and releases the key in the window that has the keyboard focus.
+void pressKey(Key key);
+
 void showError(const std::string& message);
 
 // Returns false if another copy of the app already runs in this session.

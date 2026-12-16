@@ -19,6 +19,9 @@ class Camera
     // Returns false while the camera is unavailable.
     bool read(cv::Mat& frame);
 
+    // Closes this webcam. The one at `index` opens at the next read.
+    void switchTo(int index);
+
     int index() const { return index_; }
 
   private:

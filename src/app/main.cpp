@@ -1,5 +1,4 @@
 #include "app/app.hpp"
-#include "core/settings.hpp"
 #include "platform/platform.hpp"
 
 #include <opencv2/highgui.hpp>
@@ -18,7 +17,7 @@ int main()
         }
 
         const auto appDir = libero::platform::executableDir();
-        libero::App app(libero::loadSettings(appDir / "settings.yml"), appDir / "models");
+        libero::App app(appDir / "settings.yml", appDir / "models");
         app.run();
         return 0;
     }

@@ -6,7 +6,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <sstream>
 #include <string>
+#include <vector>
 
 namespace libero
 {
@@ -25,6 +27,7 @@ constexpr double kMargin = 10;
 constexpr double kStatusBaseline = 28;
 constexpr double kLargeText = 0.7; // font scale
 constexpr double kSmallText = 0.5;
+constexpr double kSmallLineHeight = 20;
 constexpr double kStroke = 2;
 constexpr double kEyeDotRadius = 2;
 
@@ -45,13 +48,14 @@ class Painter
     Painter(cv::Mat& image, double scale) : image_(image), scale_(scale) {}
 
     // The status goes at the top and the help at the bottom, which it shares with
-    // the frame rate in the right corner, away from the eyes.
+    // the frame rate in the right corner, away from the eyes. A long help, such as
+    // a settings error, wraps upward.
     void drawText(const PreviewText& text, double fps)
     {
         const int margin = px(kMargin);
         drawLine(text.status, {margin, px(kStatusBaseline)}, kLargeText, image_.cols - 2 * margin);
 
-        const int y = image_.rows - margin;
+        int y = image_.rows - margin;
         int helpWidth = image_.cols - 2 * margin;
         if (const long shown = std::lround(fps); shown > 0)
         {
@@ -61,7 +65,9 @@ class Painter
                      shown < kLowFrameRate ? kAmber : kWhite);
             helpWidth -= width + margin;
         }
-        drawLine(text.help, {margin, y}, kSmallText, helpWidth);
+        const std::vector<std::string> lines = wrap(text.help, kSmallText, helpWidth);
+        for (auto line = lines.rbegin(); line != lines.rend(); ++line, y -= px(kSmallLineHeight))
+            drawLine(*line, {margin, y}, kSmallText, helpWidth);
     }
 
     // Each eye's outline turns amber while that eye counts as closed.
@@ -83,6 +89,22 @@ class Painter
     {
         int baseline = 0;
         return cv::getTextSize(line, kFont, size * scale_, px(kStroke), &baseline).width;
+    }
+
+    // Splits `text` at spaces into lines that fit `maxWidth` pixels. A word too long
+    // for a line of its own is shrunk when drawn.
+    std::vector<std::string> wrap(const std::string& text, double size, int maxWidth) const
+    {
+        std::vector<std::string> lines;
+        std::istringstream words(text);
+        for (std::string word; words >> word;)
+        {
+            if (!lines.empty() && lineWidth(lines.back() + ' ' + word, size) <= maxWidth)
+                lines.back() += ' ' + word;
+            else
+                lines.push_back(word);
+        }
+        return lines;
     }
 
     // Text with a dark outline, shrunk if needed to fit `maxWidth` pixels.

@@ -1,6 +1,7 @@
 #include "app/preview_text.hpp"
 
 #include <string>
+#include <string_view>
 
 namespace libero
 {
@@ -71,15 +72,35 @@ std::string helpText(const WinkCounter& winks)
            " up, " + std::to_string(rules.togglePause) + " pause";
 }
 
-} // namespace
-
-PreviewText describe(const PreviewState& state, double brightness)
+PreviewText trackingText(const PreviewState& state, double brightness)
 {
     if (state.landmarks)
         return {statusText(state), helpText(state.winks)};
     if (brightness < kDarkImage)
         return {"Too dark to see your face", "Turn on a light in front of you"};
     return {"No face in view", "Sit facing the camera"};
+}
+
+// The help is what matters least once the user knows the winks, so a notice
+// takes its place.
+PreviewText withNotice(PreviewText text, std::string_view notice)
+{
+    if (!notice.empty())
+        text.help = notice;
+    return text;
+}
+
+} // namespace
+
+PreviewText describe(const PreviewState& state, double brightness)
+{
+    return withNotice(trackingText(state, brightness), state.notice);
+}
+
+PreviewText describeCameraWait(int camera, std::string_view notice)
+{
+    return withNotice(
+        {"Waiting for camera " + std::to_string(camera), "Close other apps that use the camera"}, notice);
 }
 
 } // namespace libero

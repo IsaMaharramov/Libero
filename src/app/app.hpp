@@ -1,10 +1,12 @@
 #pragma once
 
+#include "app/camera.hpp"
 #include "app/face_tracker.hpp"
 #include "core/clock.hpp"
 #include "core/controller.hpp"
 #include "core/frame_rate.hpp"
 #include "core/settings.hpp"
+#include "core/settings_watcher.hpp"
 #include "core/wink_counter.hpp"
 
 #include <opencv2/core.hpp>
@@ -12,6 +14,7 @@
 #include <filesystem>
 #include <future>
 #include <optional>
+#include <string_view>
 
 namespace libero
 {
@@ -23,8 +26,9 @@ inline constexpr const char* kAppName = "LiberoScroller";
 class App
 {
   public:
-    // Starts loading the face models in the background, so the window can open at once.
-    App(const Settings& settings, const std::filesystem::path& modelDir);
+    // Reads the settings, which throws if they are broken, and starts loading the
+    // face models in the background, so the window can open at once.
+    App(const std::filesystem::path& settingsFile, const std::filesystem::path& modelDir);
 
     // Runs until the user presses Esc or closes the preview window.
     void run();
@@ -40,14 +44,22 @@ class App
     // Drops the wink count and returns the preview shown while the camera is away.
     cv::Mat onCameraLost(double scale);
     void execute(Command command, Clock::time_point now);
+    // Applies an edit of settings.yml once it can be read.
+    void reloadSettings(Clock::time_point now);
+    // A settings error, or word that new settings apply, while it is shown.
+    std::string_view notice(Clock::time_point now) const;
 
+    // Watching starts before the first read, so that no edit slips in between.
+    SettingsWatcher settingsFile_;
     Settings settings_;
     std::future<FaceTracker> loading_;
     std::optional<FaceTracker> tracker_;
+    Camera camera_;
     Controller controller_;
     FrameRate frameRate_;
     Command lastCommand_ = Command::None;
     Clock::time_point lastCommandAt_{};
+    Clock::time_point settingsChangedAt_{};
     cv::Size previewSize_; // in logical pixels, from the last camera frame
 };
 

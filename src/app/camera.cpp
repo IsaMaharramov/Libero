@@ -31,4 +31,11 @@ bool Camera::read(cv::Mat& frame)
     return false;
 }
 
+void Camera::switchTo(int index)
+{
+    capture_.release();
+    index_ = index;
+    nextOpen_ = {};
+}
+
 } // namespace libero
