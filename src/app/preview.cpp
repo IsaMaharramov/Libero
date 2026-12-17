@@ -6,6 +6,7 @@
 
 #include <opencv2/imgproc.hpp>
 
+#include <algorithm>
 #include <optional>
 
 namespace libero
@@ -15,14 +16,16 @@ namespace
 
 const cv::Scalar kBackground{40, 40, 40};
 
-// Where the face is in the preview image, from its landmarks.
+// Where the face is in the preview image: the box around its landmarks. OpenCV 5
+// moved cv::boundingRect out of imgproc, so it is worked out here.
 std::optional<cv::Rect> faceArea(const std::optional<Landmarks>& landmarks, double frameScale)
 {
     if (!landmarks)
         return std::nullopt;
-    const cv::Rect box = cv::boundingRect(*landmarks);
-    return cv::Rect(cvRound(box.x * frameScale), cvRound(box.y * frameScale), cvRound(box.width * frameScale),
-                    cvRound(box.height * frameScale));
+    const auto [left, right] = std::ranges::minmax(*landmarks, {}, &cv::Point2f::x);
+    const auto [top, bottom] = std::ranges::minmax(*landmarks, {}, &cv::Point2f::y);
+    return cv::Rect(cv::Point(cvRound(left.x * frameScale), cvRound(top.y * frameScale)),
+                    cv::Point(cvRound(right.x * frameScale), cvRound(bottom.y * frameScale)));
 }
 
 cv::Mat blank(cv::Size size, double scale)
