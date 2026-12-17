@@ -37,6 +37,7 @@ constexpr std::array kFields{
     Field{IDC_CAMERA, "camera"},
     Field{IDC_PREVIEW_WIDTH, "preview_width"},
     Field{IDC_ALWAYS_ON_TOP, "always_on_top"},
+    Field{IDC_START_AT_LOGIN, "start_at_login"},
     Field{IDC_SCROLL_NOTCHES, "scroll_notches"},
     Field{IDC_SCROLL_BY_PAGE, "scroll_by_page"},
     Field{IDC_AUTO_SCROLL_INTERVAL, "auto_scroll_interval_ms"},

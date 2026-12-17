@@ -18,7 +18,7 @@ struct SettingKey
     std::variant<int*, double*, bool*, std::chrono::milliseconds*> value;
 };
 
-inline constexpr std::size_t kSettingCount = 18;
+inline constexpr std::size_t kSettingCount = 19;
 
 // Every key settings.yml may hold, in the order the shipped file lists them.
 std::array<SettingKey, kSettingCount> settingKeys(Settings& settings);

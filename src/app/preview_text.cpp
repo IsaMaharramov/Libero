@@ -158,6 +158,11 @@ PreviewText describe(const PreviewState& state, double brightness)
     return withNotice(trackingText(state, brightness), state.notice);
 }
 
+PreviewText describeLoading(std::string_view notice)
+{
+    return withNotice({"Starting", "Loading the face models"}, notice);
+}
+
 PreviewText describeCameraWait(int camera, std::string_view notice)
 {
     return withNotice(

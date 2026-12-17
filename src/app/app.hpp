@@ -52,6 +52,8 @@ class App
     void editSettings() const;
     // Applies and saves the settings the setup fitted to the user's winks.
     void finishSetup(const WinkSetup& setup, Clock::time_point now);
+    // Has the OS start the app at sign-in, or not, as the settings say.
+    void applyStartAtLogin(Clock::time_point now);
     // Shows `text` in place of the help for a moment.
     void showNote(std::string text, Clock::time_point now);
     // A settings error, or a note while it is shown.

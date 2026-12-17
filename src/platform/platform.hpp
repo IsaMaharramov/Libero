@@ -43,6 +43,10 @@ void showError(const std::string& message);
 // Returns false if another copy of the app already runs in this session.
 bool firstInstance();
 
+// Has the OS start this copy of the app whenever the user signs in, or stops
+// that. Throws std::runtime_error, saying why, if it cannot.
+void setStartAtLogin(bool start);
+
 // The functions below act on the app's preview window, found by its title.
 
 // Brings the window to the front, if there is one.

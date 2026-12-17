@@ -21,6 +21,7 @@ std::array<SettingKey, kSettingCount> settingKeys(Settings& settings)
         {"smooth_auto_scroll", &settings.smoothAutoScroll},
         {"preview_width", &settings.previewWidth},
         {"always_on_top", &settings.alwaysOnTop},
+        {"start_at_login", &settings.startAtLogin},
         {"eye_close_ratio", &settings.eyes.closeRatio},
         {"eye_open_ratio", &settings.eyes.openRatio},
         {"show_eye_openness", &settings.showEyeOpenness},

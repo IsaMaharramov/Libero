@@ -1,4 +1,6 @@
+#include "platform/autostart.hpp"
 #include "platform/platform.hpp"
+#include "platform/posix.hpp"
 
 #include <fcntl.h>
 #include <linux/uinput.h>
@@ -6,7 +8,9 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -93,12 +97,27 @@ void turn(int units, int notches)
     input->sync();
 }
 
+std::filesystem::path executablePath()
+{
+    return std::filesystem::read_symlink("/proc/self/exe");
+}
+
+// The desktop starts the entries in this folder when the user signs in, as the
+// XDG autostart specification has it.
+std::filesystem::path autostartFile()
+{
+    const char* config = std::getenv("XDG_CONFIG_HOME");
+    const std::filesystem::path dir =
+        config && *config ? std::filesystem::path(config) : homeDir() / ".config";
+    return dir / "autostart" / "liberoscroller.desktop";
+}
+
 } // namespace
 
 // Everything ships next to the executable.
 std::filesystem::path resourceDir()
 {
-    return std::filesystem::read_symlink("/proc/self/exe").parent_path();
+    return executablePath().parent_path();
 }
 
 std::filesystem::path settingsFile()
@@ -110,6 +129,21 @@ std::filesystem::path settingsFile()
 void showError(const std::string& message)
 {
     std::cerr << message << '\n';
+}
+
+void setStartAtLogin(bool start)
+{
+    const std::filesystem::path file = autostartFile();
+    if (!start)
+    {
+        std::filesystem::remove(file);
+        return;
+    }
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream entry(file);
+    entry << desktopEntry(executablePath());
+    if (!entry)
+        throw std::runtime_error("Cannot write " + file.string());
 }
 
 void prepareInput()

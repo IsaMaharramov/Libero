@@ -1,13 +1,16 @@
+#include "platform/autostart.hpp"
 #include "platform/platform.hpp"
+#include "platform/posix.hpp"
 
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach-o/dyld.h>
 
 #include <cstdint>
-#include <cstdlib>
+#include <fstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace libero::platform
 {
@@ -43,6 +46,9 @@ std::filesystem::path executableDir()
     return std::filesystem::canonical(path.c_str()).parent_path();
 }
 
+// As Info.plist.in names the app.
+constexpr std::string_view kBundleId = "io.github.isamaharramov.liberoscroller";
+
 } // namespace
 
 // The app is a bundle, with the executable in Contents/MacOS and what ships with
@@ -54,10 +60,7 @@ std::filesystem::path resourceDir()
 
 std::filesystem::path settingsFile()
 {
-    const char* home = std::getenv("HOME");
-    if (!home)
-        throw std::runtime_error("HOME is not set, so there is no place for the settings.");
-    const auto file = std::filesystem::path(home) / "Library/Application Support/LiberoScroller/settings.yml";
+    const auto file = homeDir() / "Library/Application Support/LiberoScroller/settings.yml";
     if (!std::filesystem::exists(file))
     {
         std::filesystem::create_directories(file.parent_path());
@@ -76,6 +79,27 @@ void showError(const std::string& message)
                                    CFSTR("LiberoScroller"), text, nullptr, nullptr, nullptr, nullptr);
     if (text)
         CFRelease(text);
+}
+
+void setStartAtLogin(bool start)
+{
+    const auto file = homeDir() / "Library/LaunchAgents" / (std::string(kBundleId) + ".plist");
+    if (!start)
+    {
+        std::filesystem::remove(file);
+        return;
+    }
+    const std::filesystem::path bundle = executableDir().parent_path().parent_path();
+    // An app opened where it was downloaded runs from a hidden copy, which is gone
+    // after a restart.
+    if (bundle.string().find("/AppTranslocation/") != std::string::npos)
+        throw std::runtime_error("Move LiberoScroller to Applications so that it can start at login.");
+
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream agent(file);
+    agent << launchAgent(kBundleId, bundle);
+    if (!agent)
+        throw std::runtime_error("Cannot write " + file.string());
 }
 
 void prepareInput()

@@ -28,5 +28,6 @@
 #define IDC_CAMERA 140
 #define IDC_PREVIEW_WIDTH 141
 #define IDC_ALWAYS_ON_TOP 142
+#define IDC_START_AT_LOGIN 143
 
 #endif

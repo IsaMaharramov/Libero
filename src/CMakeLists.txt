@@ -52,9 +52,10 @@ if(WIN32)
     set_target_properties(liberoscroller PROPERTIES WIN32_EXECUTABLE ON)
     target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
     target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(liberoscroller PRIVATE user32)
+    target_link_libraries(liberoscroller PRIVATE user32 advapi32)
 elseif(APPLE)
     target_sources(liberoscroller PRIVATE
+        platform/autostart.cpp
         platform/platform_macos.cpp
         platform/platform_posix.cpp
         platform/settings_editor_posix.cpp
@@ -73,6 +74,7 @@ elseif(APPLE)
     set_source_files_properties(platform/liberoscroller.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 else()
     target_sources(liberoscroller PRIVATE
+        platform/autostart.cpp
         platform/platform_linux.cpp
         platform/platform_posix.cpp
         platform/settings_editor_posix.cpp

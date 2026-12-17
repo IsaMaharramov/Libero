@@ -196,5 +196,13 @@ TEST_F(PreviewTextTest, NamesTheCameraItWaitsFor)
     EXPECT_EQ(describeCameraWait(1, "Settings updated").help, "Settings updated");
 }
 
+// A problem found at startup shows while the face models still load.
+TEST_F(PreviewTextTest, LoadingShowsANotice)
+{
+    EXPECT_EQ(describeLoading("").status, "Starting");
+    EXPECT_EQ(describeLoading("").help, "Loading the face models");
+    EXPECT_EQ(describeLoading("Cannot write the file").help, "Cannot write the file");
+}
+
 } // namespace
 } // namespace libero

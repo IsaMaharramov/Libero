@@ -45,9 +45,9 @@ void keepOnTop(bool onTop)
     cv::setWindowProperty(kAppName, cv::WND_PROP_TOPMOST, onTop ? 1.0 : 0.0);
 }
 
-cv::Mat startingScreen(cv::Size size, double scale)
+cv::Mat startingScreen(cv::Size size, double scale, std::string_view notice)
 {
-    return renderMessage(size, scale, {"Starting", "Loading the face models"});
+    return renderMessage(size, scale, describeLoading(notice));
 }
 
 std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landmarks)
@@ -87,6 +87,7 @@ App::App(const std::filesystem::path& settingsFile, const std::filesystem::path&
 {
     if (settings_.runSetup)
         controller_.startSetup();
+    applyStartAtLogin(Clock::now());
 }
 
 void App::run()
@@ -99,7 +100,8 @@ void App::run()
     keepOnTop(settings_.alwaysOnTop);
     platform::setWindowIcon(kAppName);
     // The window shows up before the camera opens, which can take a second.
-    cv::imshow(kAppName, startingScreen(previewSize_, platform::displayScale(kAppName)));
+    cv::imshow(kAppName,
+               startingScreen(previewSize_, platform::displayScale(kAppName), notice(Clock::now())));
     cv::waitKey(1);
 
     cv::Mat frame;
@@ -122,7 +124,7 @@ cv::Mat App::nextPreview(bool live, cv::Mat& frame)
     const double scale = platform::displayScale(kAppName);
     FaceTracker* tracker = loadedTracker();
     if (!tracker)
-        return startingScreen(previewSize_, scale);
+        return startingScreen(previewSize_, scale, notice(Clock::now()));
     return live ? onFrame(*tracker, frame, scale) : onCameraLost(scale);
 }
 
@@ -193,8 +195,11 @@ void App::reloadSettings(Clock::time_point now)
         controller_.startSetup();
     // The next camera frame sets the height; until then the shape stays.
     previewSize_ = {next->previewWidth, next->previewWidth * previewSize_.height / previewSize_.width};
+    const bool startAtLoginChanged = next->startAtLogin != settings_.startAtLogin;
     settings_ = *next;
     showNote("Settings updated", now);
+    if (startAtLoginChanged)
+        applyStartAtLogin(now);
 }
 
 void App::editSettings() const
@@ -215,6 +220,20 @@ void App::finishSetup(const WinkSetup& setup, Clock::time_point now)
         showNote(setup.winks() > 0 ? "Setup done, settings saved"
                                    : "Setup saw no winks. Press S to run it again",
                  now);
+    }
+    catch (const std::exception& error)
+    {
+        showNote(error.what(), now);
+    }
+}
+
+// At every start, so the OS follows the app to wherever it was moved. A failure
+// shows in the preview and leaves the app running.
+void App::applyStartAtLogin(Clock::time_point now)
+{
+    try
+    {
+        platform::setStartAtLogin(settings_.startAtLogin);
     }
     catch (const std::exception& error)
     {

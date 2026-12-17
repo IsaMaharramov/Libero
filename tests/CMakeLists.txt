@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 
 add_executable(libero_tests
     auto_scroll_test.cpp
+    autostart_test.cpp
     controller_test.cpp
     eye_aspect_ratio_test.cpp
     eye_state_test.cpp
@@ -14,8 +15,10 @@ add_executable(libero_tests
     settings_writer_test.cpp
     wink_counter_test.cpp
     wink_setup_test.cpp
-    # What the preview says is plain logic, so it is tested along with the core.
+    # What the preview says and the files that start the app at sign-in are
+    # plain logic, so they are tested along with the core.
     "${PROJECT_SOURCE_DIR}/src/app/preview_text.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/autostart.cpp"
 )
 target_compile_definitions(libero_tests PRIVATE
     LIBERO_SETTINGS_FILE="${PROJECT_SOURCE_DIR}/config/settings.yml"

@@ -2,6 +2,7 @@
 // them and live in platform_linux.cpp and platform_macos.cpp.
 
 #include "platform/platform.hpp"
+#include "platform/posix.hpp"
 
 #include <fcntl.h>
 #include <sys/file.h>
@@ -9,9 +10,18 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <stdexcept>
 
 namespace libero::platform
 {
+
+std::filesystem::path homeDir()
+{
+    const char* home = std::getenv("HOME");
+    if (!home || *home == '\0')
+        throw std::runtime_error("HOME is not set, so the app cannot find your home folder.");
+    return home;
+}
 
 bool firstInstance()
 {

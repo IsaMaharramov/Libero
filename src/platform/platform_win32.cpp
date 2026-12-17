@@ -6,6 +6,9 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
+#include <stdexcept>
+#include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -16,6 +19,26 @@ namespace
 
 // The icon resource in version.rc.
 constexpr int kIconId = 1;
+
+// The programs Windows starts when the user signs in, which Task Manager lists
+// under Startup apps.
+constexpr const wchar_t* kRunKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr const wchar_t* kRunValue = L"LiberoScroller";
+
+std::filesystem::path executablePath()
+{
+    std::wstring path(MAX_PATH, L'\0');
+    for (;;)
+    {
+        const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        if (length < path.size())
+        {
+            path.resize(length);
+            return path;
+        }
+        path.resize(path.size() * 2);
+    }
+}
 
 } // namespace
 
@@ -29,17 +52,7 @@ HWND findPreview(const std::string& title)
 // Everything ships next to the executable.
 std::filesystem::path resourceDir()
 {
-    std::wstring path(MAX_PATH, L'\0');
-    for (;;)
-    {
-        const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
-        if (length < path.size())
-        {
-            path.resize(length);
-            return std::filesystem::path(path).parent_path();
-        }
-        path.resize(path.size() * 2);
-    }
+    return executablePath().parent_path();
 }
 
 std::filesystem::path settingsFile()
@@ -98,6 +111,28 @@ bool firstInstance()
     // The mutex stays open for the life of the process; Windows frees it on exit.
     CreateMutexW(nullptr, FALSE, L"Local\\LiberoScroller");
     return GetLastError() != ERROR_ALREADY_EXISTS;
+}
+
+// The path is written at every start, so it follows the app to a new folder.
+void setStartAtLogin(bool start)
+{
+    LSTATUS status = ERROR_SUCCESS;
+    if (start)
+    {
+        // Quoted, as the path may hold spaces.
+        const std::wstring command = L"\"" + executablePath().wstring() + L"\"";
+        status = RegSetKeyValueW(HKEY_CURRENT_USER, kRunKey, kRunValue, REG_SZ, command.c_str(),
+                                 static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
+    }
+    else
+    {
+        status = RegDeleteKeyValueW(HKEY_CURRENT_USER, kRunKey, kRunValue);
+        if (status == ERROR_FILE_NOT_FOUND) // it was not set to start
+            status = ERROR_SUCCESS;
+    }
+    if (status != ERROR_SUCCESS)
+        throw std::runtime_error("Cannot change the apps that start at sign-in: " +
+                                 std::system_category().message(static_cast<int>(status)));
 }
 
 void activateWindow(const std::string& title)

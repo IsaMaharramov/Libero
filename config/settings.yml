@@ -54,6 +54,9 @@ smooth_auto_scroll: true
 preview_width: 400
 always_on_top: true
 
+# Set to true to have LiberoScroller start whenever you sign in to the computer.
+start_at_login: false
+
 # An eye counts as closed below this share of its normal open-eye measurement,
 # and as open again above the second share.
 eye_close_ratio: 0.65

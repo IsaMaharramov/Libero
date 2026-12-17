@@ -24,6 +24,8 @@ struct Settings
     bool smoothAutoScroll = true;
     int previewWidth = 400;
     bool alwaysOnTop = true;
+    // The OS starts the app when the user signs in, so nobody has to start it for them.
+    bool startAtLogin = false;
     // A bar for each eye in the preview, to help tune the eye ratios.
     bool showEyeOpenness = false;
     // A blink closes both eyes, a wink only one. Blinks count by default, so people
