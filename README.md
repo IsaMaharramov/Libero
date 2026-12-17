@@ -146,7 +146,7 @@ gh attestation verify LiberoScroller-3.7.0-win64.zip --repo IsaMaharramov/Libero
 | --- | --- |
 | `src/core` | Eye measurement, calibration, the setup, wink counting, the commands they make, where to look for the face, and reading and saving settings. No camera or UI; covered by unit tests. |
 | `src/app` | Camera loop, face tracking and the preview window |
-| `src/platform` | Mouse and keyboard input, file paths and windows on each OS, the Windows settings window and version resource, and the macOS Info.plist and icon |
+| `src/platform` | Mouse and keyboard input, file paths, windows and starting at sign-in on each OS, the Windows settings window and version resource, and the macOS Info.plist and icon |
 | `tests` | GoogleTest unit tests |
 | `models` | Face detector and landmark model |
 | `config` | Default `settings.yml` |

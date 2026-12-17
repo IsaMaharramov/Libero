@@ -2,12 +2,12 @@
 ---
 # LiberoScroller settings. Times are in milliseconds.
 # Keep the first line as it is: the settings reader needs it.
-# Changes apply a moment after you save this file, while the app runs. You can
-# also change them in the settings window: press S in the preview.
+# Changes apply a moment after you save this file, while the app runs. Press S
+# in the preview to open it, or on Windows the settings window.
 
 # The setup asks you to wink a few times and fits the eye ratios and wink times
 # below to how you wink. It runs on the first start and then sets this to false.
-# Set it to true, or press Run setup in the settings window, to run it again.
+# Set it to true to run it again, or press Run setup in the settings window.
 run_setup: true
 
 # Webcam to use: 0 is the default camera.
