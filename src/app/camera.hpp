@@ -22,8 +22,6 @@ class Camera
     // Closes this webcam. The one at `index` opens at the next read.
     void switchTo(int index);
 
-    int index() const { return index_; }
-
   private:
     int index_;
     cv::VideoCapture capture_;
