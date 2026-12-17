@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -23,10 +24,22 @@ std::filesystem::path homeDir()
     return home;
 }
 
+void writeFile(const std::filesystem::path& file, const std::string& text)
+{
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream out(file);
+    out << text;
+    // Closing writes what is still buffered, which can fail, for example on a full disk.
+    out.close();
+    if (!out)
+        throw std::runtime_error("Cannot write " + file.string());
+}
+
 bool firstInstance()
 {
     const char* runtimeDir = std::getenv("XDG_RUNTIME_DIR");
-    const std::filesystem::path dir = runtimeDir ? runtimeDir : std::filesystem::temp_directory_path();
+    const std::filesystem::path dir =
+        runtimeDir && *runtimeDir ? runtimeDir : std::filesystem::temp_directory_path();
     const auto lockFile = dir / ("liberoscroller-" + std::to_string(getuid()) + ".lock");
 
     // The lock holds while the file stays open, which it does until the process

@@ -10,7 +10,6 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -134,16 +133,10 @@ void showError(const std::string& message)
 void setStartAtLogin(bool start)
 {
     const std::filesystem::path file = autostartFile();
-    if (!start)
-    {
+    if (start)
+        writeFile(file, desktopEntry(executablePath()));
+    else
         std::filesystem::remove(file);
-        return;
-    }
-    std::filesystem::create_directories(file.parent_path());
-    std::ofstream entry(file);
-    entry << desktopEntry(executablePath());
-    if (!entry)
-        throw std::runtime_error("Cannot write " + file.string());
 }
 
 void prepareInput()

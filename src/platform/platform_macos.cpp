@@ -7,7 +7,6 @@
 #include <mach-o/dyld.h>
 
 #include <cstdint>
-#include <fstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -94,12 +93,7 @@ void setStartAtLogin(bool start)
     // after a restart.
     if (bundle.string().find("/AppTranslocation/") != std::string::npos)
         throw std::runtime_error("Move LiberoScroller to Applications so that it can start at login.");
-
-    std::filesystem::create_directories(file.parent_path());
-    std::ofstream agent(file);
-    agent << launchAgent(kBundleId, bundle);
-    if (!agent)
-        throw std::runtime_error("Cannot write " + file.string());
+    writeFile(file, launchAgent(kBundleId, bundle));
 }
 
 void prepareInput()
