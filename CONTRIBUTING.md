@@ -14,7 +14,7 @@ Open an issue with the bug report form. Tracking depends a lot on light, the cam
 cmake --workflow --preset test
 ```
 
-builds everything and runs the unit tests. To try a change with a camera, run `build\windows\src\Debug\liberoscroller.exe`; the models and `settings.yml` are copied next to it. On Linux and macOS, `cmake --workflow --preset unix` does the same, and the app is `build/unix/src/liberoscroller`, or `LiberoScroller.app` there on macOS.
+builds everything and runs the unit tests. To try a change with a camera, run `build\windows\src\Debug\liberoscroller.exe`; the models and `settings.yml` are copied next to it. On Linux and macOS, `cmake --workflow --preset unix` does the same, and the app is `build/unix/src/liberoscroller`, or `LiberoScroller.app` there on macOS. `cmake --workflow --preset sanitize` runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer, as CI does: a memory error or undefined behaviour then fails the test, even where the plain build happens to pass.
 
 ## Making a change
 

@@ -31,7 +31,7 @@ If the camera drops out, for example when the computer wakes from sleep or anoth
 
 ### The first start
 
-**Windows 10 or later.** Unzip the `win64` zip into a folder you can change, such as Documents, so that `settings.yml` can be edited later, and run `liberoscroller.exe`. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**. To start LiberoScroller whenever you sign in, press Win+R, type `shell:startup` and put a shortcut to `liberoscroller.exe` in the folder that opens.
+**Windows 10 or later.** Unzip the `win64` zip into a folder you can change, such as Documents, so that `settings.yml` can be edited later, and run `liberoscroller.exe`. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
 
 **Linux on a 64-bit PC.** The `linux` download runs on Ubuntu 24.04, Debian 13, Fedora 40 and other distributions as recent, and uses the GTK 3 that most desktops have. LiberoScroller scrolls through a virtual mouse, which reaches apps under Wayland as well as X11, and needs access to `/dev/uinput` for it. Allow it for whoever is signed in, then restart the computer:
 
@@ -49,6 +49,8 @@ LiberoScroller-*-linux-x86_64/liberoscroller
 **macOS 14 or later on a Mac with Apple silicon.** Unzip the `macos` download and move LiberoScroller to Applications. Apple has not notarized the app, so the first time macOS says it cannot check it for malware: close the message, then choose **Open Anyway** in System Settings > Privacy & Security. LiberoScroller then asks for Accessibility access, which it needs to scroll: allow it in System Settings > Privacy & Security > Accessibility and open the app again. The camera asks the first time it starts.
 
 There is no settings window on Linux and macOS: pressing S opens `settings.yml` in your text editor, and the changes apply once you save.
+
+To have LiberoScroller start whenever you sign in, so that nobody has to start it for you, tick **Start at sign-in** in the settings window, or set `start_at_login: true` in `settings.yml`. Before you delete the app, turn that off again, so that the computer does not keep trying to start it.
 
 ## How it works
 
@@ -83,6 +85,7 @@ Press S in the preview to change the settings: in a window on Windows, and in `s
 | `smooth_auto_scroll` | `true` | Turn the wheel a little at a time while scrolling on its own, so text glides. Set to `false` if an app does not move then: the wheel turns a whole notch at a time |
 | `preview_width` | `400` | Preview window width in pixels |
 | `always_on_top` | `true` | Keep the preview above other windows |
+| `start_at_login` | `false` | Start LiberoScroller whenever you sign in: Windows lists it among the startup apps, Linux desktops among the autostart entries and macOS among the login items. On macOS the app has to be in Applications |
 | `eye_close_ratio` | `0.65` | An eye counts as closed below this share of its open value |
 | `eye_open_ratio` | `0.80` | It counts as open again above this share |
 | `show_eye_openness` | `false` | Show a bar for each eye, filled to how open it is, with marks at the two ratios above, to help tune them |
@@ -129,9 +132,13 @@ The first run builds OpenCV, which takes a while; vcpkg caches it for later buil
 
 ## Continuous integration
 
-Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, builds of the Windows, Linux and macOS downloads that each run the unit tests and attach the download to the run, and builds with Debian's OpenCV 4 and Homebrew's OpenCV 5, the way developers build it. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
+Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, builds of the Windows, Linux and macOS downloads that each run the unit tests and attach the download to the run, and builds with Debian's OpenCV 4 and Homebrew's OpenCV 5, the way developers build it. On Debian the tests run a second time with AddressSanitizer and UndefinedBehaviorSanitizer, which stop at a memory error, a leak or undefined behaviour; `cmake --workflow --preset sanitize` does the same on Linux or macOS. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
 
-To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the three downloads, their SHA-256 checksums and those notes.
+To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the three downloads, their SHA-256 checksums and those notes. Each download also gets a signed [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), so anyone can check that this workflow built it from the tagged commit:
+
+```sh
+gh attestation verify LiberoScroller-3.7.0-win64.zip --repo IsaMaharramov/Libero
+```
 
 ## Project layout
 

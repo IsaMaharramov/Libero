@@ -5,7 +5,10 @@
 ### Added
 
 - LiberoScroller runs on Linux and macOS, and releases have a download for each: an archive for 64-bit Linux, and an app for Macs with Apple silicon. On Linux it scrolls through a virtual mouse, which reaches apps under Wayland as well as X11 once `/dev/uinput` is allowed; on macOS it asks for Accessibility access. Pressing S opens `settings.yml` in a text editor there. The README explains the first start on each system.
-- CI builds, tests and packages the app on Windows, Linux and macOS, and builds it with the OpenCV of Debian 13 and Homebrew as well. Compiler errors and failing tests show next to the code in pull requests.
+- LiberoScroller can start whenever the user signs in, so nobody has to start it for them: tick **Start at sign-in** in the settings window, or set `start_at_login: true` in `settings.yml`. It shows among the startup apps of Windows, the autostart entries of the Linux desktop and the login items of macOS. A problem with it shows in the preview, even while the face models load. A shortcut in the Windows Startup folder, which the README used to suggest, is no longer needed and can be deleted.
+- CI builds, tests and packages the app on Windows, Linux and macOS, and builds it with the OpenCV of Debian 13 and Homebrew as well. On Debian the tests run once more with AddressSanitizer and UndefinedBehaviorSanitizer, which `cmake --workflow --preset sanitize` runs locally. Compiler errors and failing tests show next to the code in pull requests.
+- Each release download has a signed build provenance attestation, which `gh attestation verify` checks, besides its SHA-256 checksum.
+- `SECURITY.md` says how to report a security problem privately, and what the app can reach on the computer.
 
 ### Fixed
 
