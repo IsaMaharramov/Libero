@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.26)
 
 option(LIBERO_BUILD_TESTS "Build the unit tests" OFF)
+option(LIBERO_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer, with GCC or Clang" OFF)
 if(LIBERO_BUILD_TESTS)
     list(APPEND VCPKG_MANIFEST_FEATURES tests)
 endif()
@@ -36,6 +37,17 @@ if(MSVC)
 else()
     # Designated initializers leave the other fields at their defaults on purpose.
     target_compile_options(libero_options INTERFACE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
+endif()
+
+if(LIBERO_SANITIZE)
+    if(MSVC)
+        message(FATAL_ERROR "LIBERO_SANITIZE needs GCC or Clang.")
+    endif()
+    # Undefined behaviour stops the program as a memory error does, so a test
+    # that runs into it fails.
+    set(sanitizers -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    target_compile_options(libero_options INTERFACE ${sanitizers})
+    target_link_options(libero_options INTERFACE ${sanitizers})
 endif()
 
 add_subdirectory(src)

@@ -25,6 +25,15 @@
       "condition": { "type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     },
     {
+      "name": "sanitize",
+      "displayName": "Linux or macOS, with the system's OpenCV and the sanitizers",
+      "inherits": "unix",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LIBERO_SANITIZE": "ON"
+      }
+    },
+    {
       "name": "vcpkg-ninja",
       "hidden": true,
       "generator": "Ninja",
@@ -60,6 +69,7 @@
     { "name": "debug", "configurePreset": "windows", "configuration": "Debug" },
     { "name": "release", "configurePreset": "windows", "configuration": "Release" },
     { "name": "unix", "configurePreset": "unix" },
+    { "name": "sanitize", "configurePreset": "sanitize" },
     { "name": "linux", "configurePreset": "linux" },
     { "name": "macos", "configurePreset": "macos" }
   ],
@@ -72,6 +82,12 @@
     },
     { "name": "release", "inherits": "test", "configuration": "Release" },
     { "name": "unix", "configurePreset": "unix", "output": { "outputOnFailure": true } },
+    {
+      "name": "sanitize",
+      "configurePreset": "sanitize",
+      "output": { "outputOnFailure": true },
+      "environment": { "UBSAN_OPTIONS": "print_stacktrace=1" }
+    },
     { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } },
     { "name": "macos", "configurePreset": "macos", "output": { "outputOnFailure": true } }
   ],
@@ -120,6 +136,14 @@
         { "type": "configure", "name": "unix" },
         { "type": "build", "name": "unix" },
         { "type": "test", "name": "unix" }
+      ]
+    },
+    {
+      "name": "sanitize",
+      "steps": [
+        { "type": "configure", "name": "sanitize" },
+        { "type": "build", "name": "sanitize" },
+        { "type": "test", "name": "sanitize" }
       ]
     },
     {
