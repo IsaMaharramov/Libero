@@ -112,10 +112,13 @@ void App::run()
         cv::imshow(kAppName, nextPreview(live, frame));
         const int key = cv::waitKey(live ? 1 : kIdleDelayMs);
         if (key == kEscapeKey || windowClosed())
-            return;
+            break;
         if (key == 's' || key == 'S')
             editSettings();
     }
+    // The app waits for face models still loading before it ends, so the window
+    // goes first rather than freezing until then.
+    cv::destroyAllWindows();
 }
 
 cv::Mat App::nextPreview(bool live, cv::Mat& frame)
