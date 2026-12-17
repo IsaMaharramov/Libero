@@ -14,7 +14,17 @@ Open an issue with the bug report form. Tracking depends a lot on light, the cam
 cmake --workflow --preset test
 ```
 
-builds everything and runs the unit tests. To try a change with a camera, run `build\windows\src\Debug\liberoscroller.exe`; the models and `settings.yml` are copied next to it. On Linux and macOS, `cmake --workflow --preset unix` does the same, and the app is `build/unix/src/liberoscroller`, or `LiberoScroller.app` there on macOS. `cmake --workflow --preset sanitize` runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer, as CI does: a memory error or undefined behaviour then fails the test, even where the plain build happens to pass.
+builds everything and runs the unit tests. To try a change with a camera, run `build\windows\src\Debug\liberoscroller.exe`; the models and `settings.yml` are copied next to it.
+
+On Linux, `cmake --workflow --preset linux` does the same with OpenCV from vcpkg, and the app is `build/linux/src/liberoscroller`. On a Mac, `cmake --workflow --preset unix` builds with Homebrew's OpenCV, and the app is `build/unix/src/LiberoScroller.app`.
+
+`cmake --workflow --preset sanitize` runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer, as CI does: a memory error or undefined behaviour then fails the test, even where the plain build happens to pass. It uses the system's OpenCV. Debian's cannot read the face mesh, so there leave out the one test that runs it:
+
+```sh
+cmake --preset sanitize
+cmake --build --preset sanitize
+ctest --preset sanitize --exclude-regex RunsTheFaceMesh
+```
 
 ## Making a change
 

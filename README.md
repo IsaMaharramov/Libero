@@ -1,9 +1,37 @@
-# LiberoScroller
+<p align="center">
+  <img src="docs/logo.svg" width="104" alt="">
+</p>
 
-[![CI](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml/badge.svg)](https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/IsaMaharramov/Libero)](https://github.com/IsaMaharramov/Libero/releases/latest)
+<h1 align="center">LiberoScroller</h1>
 
-LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by winking. It needs only a webcam and runs on Windows, Linux and macOS. Everything runs on your computer: no video is saved or sent anywhere.
+<p align="center">Scroll documents and web pages by winking, with only a webcam.</p>
+
+<p align="center">
+  <a href="https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml"><img src="https://github.com/IsaMaharramov/Libero/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/IsaMaharramov/Libero/releases/latest"><img src="https://img.shields.io/github/v/release/IsaMaharramov/Libero?color=2563eb" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/runs_on-Windows_%7C_Linux_%7C_macOS-2563eb" alt="Runs on Windows, Linux and macOS">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/IsaMaharramov/Libero?color=2563eb" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/IsaMaharramov/Libero/releases/latest"><b>Download</b></a> ·
+  <a href="#using-it">Using it</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#settings">Settings</a> ·
+  <a href="#building">Building</a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.svg" width="800" alt="The preview counts two winks and the page beside it scrolls down; three winks scroll it back up">
+</p>
+
+LiberoScroller lets people who cannot use a mouse or keyboard scroll documents and web pages by winking. It needs only a webcam, and everything runs on your computer: no video is saved or sent anywhere.
+
+- **The number of winks picks the command.** Two winks scroll down, three scroll up, four pause, and five start scrolling on its own, at a pace that further winks change.
+- **It fits itself to you.** A half-minute setup measures how you wink and blink, and each eye is compared with its own open size, so glasses and the camera angle matter little.
+- **Natural blinks do nothing.** A single blink never runs a command, and quick blinks are not counted at all.
+- **It keeps going without help.** It can start when you sign in, reconnects to the camera after sleep, and applies new settings without a restart.
+- **It runs on one CPU core,** fast enough for a 30 fps webcam, on Windows, on Linux under X11 or Wayland, and on macOS, with Intel or Arm processors.
 
 ## Using it
 
@@ -23,7 +51,7 @@ A wink with either eye counts, and so does a blink with both, so use whichever i
 
 Five winks start scrolling on its own, so a long page can be read without winking for every move: the page glides down by a notch every 8 seconds. While it runs, two winks make it faster and three slower, five winks stop it, and the preview shows the pace. It waits while you look away or close your eyes, and a pause stops it. With `scroll_by_page: true` it moves a whole page at a time instead, so set `auto_scroll_interval_ms` to about the time you need to read one.
 
-The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed, and the whole image turns grey while paused. When it cannot find your face, or the light makes tracking unreliable, it says what may help, such as turning on a light or closing the blinds behind you. Press S to open the settings, and Esc or close the window to quit.
+The preview window shows the winks counted so far and the command they will run, and names the command for a moment after it runs. Each eye's outline turns amber while it counts as closed, and the whole image turns grey while paused. When it cannot find your face, or the light makes tracking unreliable, it says what may help, such as turning on a light or closing the blinds behind you. Press S to open the [settings](#settings), and Esc or close the window to quit.
 
 The bottom-right corner shows the camera's frame rate. It turns amber below 15 fps, where a quick wink can fall between two frames and be missed. More light usually helps, because webcams slow down to expose a dim scene.
 
@@ -31,9 +59,17 @@ If the camera drops out, for example when the computer wakes from sleep or anoth
 
 ### The first start
 
-**Windows 10 or later.** Unzip the `win64` zip into a folder you can change, such as Documents, so that `settings.yml` can be edited later, and run `liberoscroller.exe`. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
+<details>
+<summary><b>Windows 10 or later</b></summary>
 
-**Linux on a 64-bit PC or Arm computer.** Download `linux-x86_64` for a PC and `linux-aarch64` for an Arm computer. Both run on Ubuntu 24.04, Debian 13, Fedora 40 and other distributions as recent, and uses the GTK 3 that most desktops have. LiberoScroller scrolls through a virtual mouse, which reaches apps under Wayland as well as X11, and needs access to `/dev/uinput` for it. Allow it for whoever is signed in, then restart the computer:
+Unzip the `win64` zip into a folder you can change, such as Documents, so that `settings.yml` can be edited later, and run `liberoscroller.exe`. The app is not signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
+
+</details>
+
+<details>
+<summary><b>Linux on a 64-bit PC or Arm computer</b></summary>
+
+Download `linux-x86_64` for a PC and `linux-aarch64` for an Arm computer. Both run on Ubuntu 24.04, Debian 13, Fedora 40 and other distributions as recent, and use the GTK 3 that most desktops have. LiberoScroller scrolls through a virtual mouse, which reaches apps under Wayland as well as X11, and needs access to `/dev/uinput` for it. Allow it for whoever is signed in, then restart the computer:
 
 ```sh
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-liberoscroller.rules
@@ -46,27 +82,54 @@ tar -xzf LiberoScroller-*-linux-*.tar.gz
 LiberoScroller-*-linux-*/liberoscroller
 ```
 
-**macOS 14 or later.** Download `macos-arm64` for a Mac with Apple silicon and `macos-x86_64` for one with an Intel processor. Unzip it and move LiberoScroller to Applications. Apple has not notarized the app, so the first time macOS says it cannot check it for malware: close the message, then choose **Open Anyway** in System Settings > Privacy & Security. LiberoScroller then asks for Accessibility access, which it needs to scroll: allow it in System Settings > Privacy & Security > Accessibility and open the app again. The camera asks the first time it starts.
+</details>
 
-On Linux and macOS, pressing S lists the settings in the preview: the up and down arrows choose one, left and right change it, Enter saves and Esc cancels.
+<details>
+<summary><b>macOS 14 or later</b></summary>
 
-To have LiberoScroller start whenever you sign in, so that nobody has to start it for you, tick **Start at sign-in** in the settings window, or set `start_at_login: true` in `settings.yml`. Before you delete the app, turn that off again, so that the computer does not keep trying to start it.
+Download `macos-arm64` for a Mac with Apple silicon and `macos-x86_64` for one with an Intel processor. Unzip it and move LiberoScroller to Applications. Apple has not notarized the app, so the first time macOS says it cannot check it for malware: close the message, then choose **Open Anyway** in System Settings > Privacy & Security. LiberoScroller then asks for Accessibility access, which it needs to scroll: allow it in System Settings > Privacy & Security > Accessibility and open the app again. The camera asks the first time it starts.
+
+</details>
+
+To have LiberoScroller start whenever you sign in, so that nobody has to start it for you, tick **Start at sign-in** in the settings, or set `start_at_login: true` in `settings.yml`. Before you delete the app, turn that off again, so that the computer does not keep trying to start it.
 
 ## How it works
 
+```mermaid
+flowchart LR
+    frame["Camera frame"] --> yunet["YuNet<br/>finds the face"]
+    yunet --> mesh["Face mesh<br/>478 points"]
+    mesh --> ear["Eye aspect ratio<br/>of each eye"]
+    ear --> eyes["Open or closed,<br/>against your own eyes"]
+    eyes --> count["Wink count"]
+    count --> scroll["Scroll"]
+```
+
 1. YuNet, a small face detection network from the OpenCV model zoo, finds the largest face in the camera frame. In the frames that follow it is first looked for around its last position, at about its last size, which takes a fraction of the time of searching the whole frame.
-2. An LBF model fits 68 landmarks to that face. When the face is dim or unevenly lit, its contrast is evened out first with CLAHE, which keeps the eyes from looking more closed than they are.
-3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open each eye is.
+2. MediaPipe's face mesh places 478 points on that face, in a square cut around it and turned so that the eyes are level. Six of them outline each eye. Both networks run on the CPU with OpenCV's dnn module.
+3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open each eye is: the height of its opening relative to its width.
 4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again. The setup places the threshold between how far your winks close your eyes and how open they stay otherwise.
 5. Quick closures are counted as winks. A closing with both eyes counts only if it lasts longer than a natural blink. Once your eyes stay open, the count picks the command, so you always see the page move.
 
+<p align="center">
+  <img src="docs/eye-aspect-ratio.svg" width="720" alt="Six points around an open eye give an eye aspect ratio of 0.30, and around a winking eye 0.05">
+</p>
+
 $$\mathrm{EAR} = \frac{\lVert p_2 - p_6 \rVert + \lVert p_3 - p_5 \rVert}{2 \lVert p_1 - p_4 \rVert}$$
 
-Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p6 on the lower lid.
+Here p1 and p4 are the eye corners, p2 and p3 lie on the upper lid, and p5 and p6 on the lower lid. The ratio barely depends on how far you sit from the camera, since height and width shrink together.
 
 ## Settings
 
-Press S in the preview to change the settings: in a window on Windows, and in a list in the preview on Linux and macOS. The file sits next to the executable, and on macOS in `~/Library/Application Support/LiberoScroller`. Times are in milliseconds. Changes apply a moment after you save, without a restart, and the eye calibration and a pause carry over. Saving keeps the file's comments, and **Run setup** measures your winks again, as `run_setup: true` in the file does. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
+Press S in the preview to change the settings: in a window on Windows, and in a list in the preview on Linux and macOS, where the up and down arrows choose a setting, left and right change it, Enter saves and Esc cancels.
+
+<p align="center">
+  <img src="docs/settings-window.png" width="372" alt="The settings window on Windows">
+  &nbsp;
+  <img src="docs/settings-menu.png" width="400" alt="The settings listed in the preview on Linux and macOS">
+</p>
+
+Both save to `settings.yml`, which you can also edit yourself. It sits next to the executable, and on macOS in `~/Library/Application Support/LiberoScroller`. Times are in milliseconds. Changes apply a moment after you save, without a restart, and the eye calibration and a pause carry over. Saving keeps the file's comments, and **Run setup** measures your winks again, as `run_setup: true` in the file does. If a change has a mistake, such as a misspelt key or a value of the wrong type, the preview names it and the app keeps its settings until the file is fixed. At startup the same mistake stops the app with a message that names it.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -109,31 +172,32 @@ vcpkg builds OpenCV, with only the modules the app needs, on the first configure
 
 ### Linux and macOS
 
-You need a C++20 compiler, CMake 3.26 or later, Ninja, GoogleTest, on Linux GTK 3, and OpenCV 4.8 or later with its contrib modules: older versions cannot read the face detector's model. Debian 13 has it, Ubuntu 24.04 does not.
+You need a C++20 compiler, CMake 3.26 or later, Ninja, `pkg-config`, on Linux GTK 3, and [vcpkg](https://github.com/microsoft/vcpkg), which builds OpenCV into the app as for the downloads:
 
 ```sh
-# Debian
-sudo apt install g++ cmake ninja-build pkg-config libgtk-3-dev libopencv-dev libopencv-contrib-dev libgtest-dev
+# Debian or Ubuntu
+sudo apt install g++ cmake ninja-build pkg-config libgtk-3-dev git curl zip unzip tar
 # macOS, with Homebrew
-brew install cmake ninja opencv googletest
+brew install cmake ninja pkg-config
 
-cmake --workflow --preset unix
-```
-
-This builds in `build/unix` and runs the unit tests. The app ends up in `build/unix/src` with its models and `settings.yml`: `liberoscroller` on Linux, `LiberoScroller.app` on macOS.
-
-The downloads are built another way, with OpenCV from vcpkg linked into the app, so they run without OpenCV installed. That also needs `pkg-config`:
-
-```sh
 export VCPKG_ROOT=/path/to/vcpkg
 cmake --workflow --preset linux   # or macos
 ```
 
-The first run builds OpenCV, which takes a while; vcpkg caches it for later builds. The download ends up in `build/dist`.
+This builds the app, runs the unit tests and puts the download in `build/dist`. The first run builds OpenCV, which takes a while; vcpkg caches it for later builds. On an Arm computer with Linux, add the triplets of the Arm download as the [CI workflow](.github/workflows/ci.yml) does.
+
+A Mac can build with Homebrew's OpenCV instead, which installs in minutes:
+
+```sh
+brew install cmake ninja opencv googletest
+cmake --workflow --preset unix
+```
+
+The app then ends up in `build/unix/src` with its models and `settings.yml`. This works with any OpenCV 4.8 or later that reads TFLite models, which it does when built with FlatBuffers. Debian's and Ubuntu's packages are built without, so use vcpkg there.
 
 ## Continuous integration
 
-Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check, builds of the Windows download and of the Linux and macOS ones for Intel and Arm processors, which each run the unit tests and attach the download to the run, and builds with Debian's OpenCV 4 and Homebrew's OpenCV 5, the way developers build it. On Debian the tests run a second time with AddressSanitizer and UndefinedBehaviorSanitizer, which stop at a memory error, a leak or undefined behaviour; `cmake --workflow --preset sanitize` does the same on Linux or macOS. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
+Every push to `main` and every pull request runs [the CI workflow](.github/workflows/ci.yml): a clang-format check; builds of the Windows download and of the Linux and macOS ones for Intel and Arm processors, which each run the unit tests and attach the download to the run; a build with Homebrew's OpenCV 5, the way a Mac builds it above; and the tests with GCC, AddressSanitizer and UndefinedBehaviorSanitizer on Debian 13, which stop at a memory error, a leak or undefined behaviour. vcpkg packages are cached between runs, so OpenCV is only rebuilt when the dependencies or the compiler change.
 
 To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the five downloads, their SHA-256 checksums and those notes. Each download also gets a signed [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), so anyone can check that this workflow built it from the tagged commit:
 
@@ -149,9 +213,10 @@ gh attestation verify LiberoScroller-3.7.0-win64.zip --repo IsaMaharramov/Libero
 | `src/app` | Camera loop, face tracking, and the preview window and its keys |
 | `src/platform` | Mouse and keyboard input, file paths, keeping the preview on top and starting at sign-in on each OS, the Windows settings window and version resource, and the macOS Info.plist and icon |
 | `tests` | GoogleTest unit tests |
-| `models` | Face detector and landmark model |
+| `models` | The face detector and the face mesh |
 | `config` | Default `settings.yml` |
 | `cmake` | Packaging, and for vcpkg the port that uses the system's GTK on Linux and the triplets for macOS |
+| `docs` | The logo, figures and screenshots of this README |
 | `.github` | CI workflow and its problem matchers, Dependabot settings, issue forms and the pull request template |
 
 ## Limitations
@@ -160,7 +225,6 @@ gh attestation verify LiberoScroller-3.7.0-win64.zip --repo IsaMaharramov/Libero
 - Tracking needs some light on your face. The preview says when the light is poor, but in a very dark room or against a bright window it can still miss winks.
 - Looking far down narrows the eyes. The setup measures how far, but where your eyes nearly close then, winks come first, and looking that far down can still count as closing them.
 - A slow natural blink, such as when your eyes are tired, still counts. If two of them scroll down now and then, set `count_blinks: false` so that only winks with one eye count, or raise the counts in `settings.yml`, for example to 3, 4 and 5.
-- The landmark model has no license of its own and was trained on research-only data, so do not use it commercially. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Contributing
 
@@ -168,4 +232,4 @@ Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) ex
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The bundled models keep their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The code is released under the [MIT License](LICENSE). The bundled models keep their own terms, the MIT License for the face detector and the Apache License 2.0 for the face mesh; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
