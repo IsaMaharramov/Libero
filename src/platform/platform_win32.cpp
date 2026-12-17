@@ -135,6 +135,9 @@ void setStartAtLogin(bool start)
                                  std::system_category().message(static_cast<int>(status)));
 }
 
+// The DPI awareness that the windows need comes with the manifest.
+void prepareWindows() {}
+
 void activateWindow(const std::string& title)
 {
     if (const HWND window = findPreview(title))
@@ -142,6 +145,12 @@ void activateWindow(const std::string& title)
         ShowWindow(window, SW_RESTORE);
         SetForegroundWindow(window);
     }
+}
+
+void keepOnTop(const std::string& title, bool onTop)
+{
+    if (const HWND window = findPreview(title))
+        SetWindowPos(window, onTop ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 }
 
 void setWindowIcon(const std::string& title)

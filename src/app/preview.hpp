@@ -2,6 +2,7 @@
 
 #include "core/eye_state.hpp"
 #include "core/landmarks.hpp"
+#include "core/settings_menu.hpp"
 #include "core/wink_counter.hpp"
 #include "core/wink_setup.hpp"
 
@@ -44,5 +45,8 @@ cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const Previ
 
 // A blank preview with text, for when there is no camera frame.
 cv::Mat renderMessage(cv::Size size, double scale, const PreviewText& text);
+
+// The settings menu in place of the preview.
+cv::Mat renderMenu(cv::Size size, double scale, const SettingsMenu& menu);
 
 } // namespace libero

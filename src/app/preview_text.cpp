@@ -12,10 +12,6 @@ namespace libero
 namespace
 {
 
-// Webcams set their exposure to keep the image near mid-grey, about 120. An image
-// far darker than that means the room is too dark for the camera.
-constexpr double kDarkImage = 50;
-
 // Tenths below ten seconds, where they make a difference, such as "6.4 s".
 std::string seconds(std::chrono::milliseconds time)
 {
@@ -126,19 +122,40 @@ PreviewText setupText(const PreviewState& state)
     const std::string winks = std::to_string(WinkSetup::kWinks);
     if (!state.eyes.calibrated())
         return {"Setup: keep your eyes open", "Then wink " + winks + " times as you would to scroll"};
+    if (state.setup->step() == WinkSetup::Step::LookDown)
+        return {"Setup: look at the bottom", "Read the last line on your screen"};
     const int seen = state.setup->winks();
     return {seen == 0 ? "Setup: wink " + winks + " times" : std::format("Setup: {} of {} winks", seen, winks),
             "Wink as you would to scroll"};
 }
 
-PreviewText trackingText(const PreviewState& state, double brightness)
+// Bad light makes the tracking unreliable, which matters more than the help.
+std::string lightAdvice(LightProblem problem)
+{
+    switch (problem)
+    {
+    case LightProblem::Dark:
+        return "Turn on a light in front of you";
+    case LightProblem::Backlight:
+        return "Bright light behind you: close the blinds";
+    case LightProblem::None:
+        break;
+    }
+    return {};
+}
+
+PreviewText trackingText(const PreviewState& state, const Lighting& lighting)
 {
     if (state.landmarks && state.setup)
         return setupText(state);
+    const LightProblem problem = lightProblem(lighting);
     if (state.landmarks)
-        return {statusText(state), helpText(state.winks)};
-    if (brightness < kDarkImage)
-        return {"Too dark to see your face", "Turn on a light in front of you"};
+        return {statusText(state),
+                problem == LightProblem::None ? helpText(state.winks) : lightAdvice(problem)};
+    if (problem == LightProblem::Dark)
+        return {"Too dark to see your face", lightAdvice(problem)};
+    if (problem == LightProblem::Backlight)
+        return {"No face in view", lightAdvice(problem)};
     return {"No face in view", "Sit facing the camera"};
 }
 
@@ -153,9 +170,9 @@ PreviewText withNotice(PreviewText text, std::string_view notice)
 
 } // namespace
 
-PreviewText describe(const PreviewState& state, double brightness)
+PreviewText describe(const PreviewState& state, const Lighting& lighting)
 {
-    return withNotice(trackingText(state, brightness), state.notice);
+    return withNotice(trackingText(state, lighting), state.notice);
 }
 
 PreviewText describeLoading(std::string_view notice)

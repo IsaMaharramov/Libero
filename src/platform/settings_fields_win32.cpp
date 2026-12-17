@@ -34,6 +34,7 @@ constexpr std::array kFields{
     Field{IDC_WINK_GAP, "wink_gap_ms"},
     Field{IDC_LONGEST_WINK, "longest_wink_ms"},
     Field{IDC_COUNT_BLINKS, "count_blinks"},
+    Field{IDC_SHORTEST_BLINK, "shortest_blink_ms"},
     Field{IDC_CAMERA, "camera"},
     Field{IDC_PREVIEW_WIDTH, "preview_width"},
     Field{IDC_ALWAYS_ON_TOP, "always_on_top"},

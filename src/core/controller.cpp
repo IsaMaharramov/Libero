@@ -1,6 +1,5 @@
 #include "core/controller.hpp"
 
-#include <algorithm>
 #include <chrono>
 #include <utility>
 
@@ -22,7 +21,7 @@ bool smoothAutoScroll(const Settings& settings)
 
 Controller::Controller(const Settings& settings)
     : eyes_(settings.eyes), winks_(settings.winks),
-      autoScroll_(settings.autoScrollInterval, smoothAutoScroll(settings)), countBlinks_(settings.countBlinks)
+      autoScroll_(settings.autoScrollInterval, smoothAutoScroll(settings))
 {
 }
 
@@ -31,7 +30,6 @@ void Controller::configure(const Settings& settings)
     eyes_.setThresholds(settings.eyes);
     winks_.setRules(settings.winks);
     autoScroll_.configure(settings.autoScrollInterval, smoothAutoScroll(settings));
-    countBlinks_ = settings.countBlinks;
 }
 
 Command Controller::update(const std::optional<PerEye<double>>& ears, Clock::time_point now)
@@ -39,13 +37,13 @@ Command Controller::update(const std::optional<PerEye<double>>& ears, Clock::tim
     const bool tracking = readEyes(ears, now);
     if (setup_)
     {
-        const double openness = std::min(eyes_.openness(0), eyes_.openness(1));
+        const PerEye<double> openness{eyes_.openness(0), eyes_.openness(1)};
         setup_->update(tracking ? std::optional(openness) : std::nullopt, now);
         autoScrollMove_ = 0;
         return Command::None;
     }
 
-    const Command command = tracking ? winks_.update(eyesClosed(), now) : Command::None;
+    const Command command = tracking ? winks_.update(eyes_.closedCount(), now) : Command::None;
     if (command == Command::ToggleAutoScroll)
         autoScroll_.restart();
     else if (command == Command::Faster)
@@ -85,13 +83,6 @@ bool Controller::readEyes(const std::optional<PerEye<double>>& ears, Clock::time
     lastFaceSeen_ = now;
     eyes_.update(*ears, now);
     return eyes_.calibrated();
-}
-
-// Natural blinks close both eyes at once, so without blinks only a wink counts.
-bool Controller::eyesClosed() const
-{
-    const int closed = eyes_.closedCount();
-    return countBlinks_ ? closed > 0 : closed == 1;
 }
 
 } // namespace libero

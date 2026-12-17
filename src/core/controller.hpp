@@ -51,13 +51,11 @@ class Controller
   private:
     // Updates the eyes with one frame. False while no calibrated face is in view.
     bool readEyes(const std::optional<PerEye<double>>& ears, Clock::time_point now);
-    bool eyesClosed() const;
 
     EyePair eyes_;
     WinkCounter winks_;
     AutoScroll autoScroll_;
     std::optional<WinkSetup> setup_;
-    bool countBlinks_;
     int autoScrollMove_ = 0;
     Clock::time_point lastFaceSeen_{};
 };

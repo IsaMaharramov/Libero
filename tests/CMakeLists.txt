@@ -8,15 +8,19 @@ add_executable(libero_tests
     eye_state_test.cpp
     face_search_test.cpp
     frame_rate_test.cpp
+    keys_test.cpp
+    lighting_test.cpp
     opencv_build_test.cpp
     preview_text_test.cpp
+    settings_menu_test.cpp
     settings_test.cpp
     settings_watcher_test.cpp
     settings_writer_test.cpp
     wink_counter_test.cpp
     wink_setup_test.cpp
-    # What the preview says and the files that start the app at sign-in are
-    # plain logic, so they are tested along with the core.
+    # What the preview says, the keys it reads and the files that start the app
+    # at sign-in are plain logic, so they are tested along with the core.
+    "${PROJECT_SOURCE_DIR}/src/app/keys.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/preview_text.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/autostart.cpp"
 )

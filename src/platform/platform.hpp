@@ -47,10 +47,16 @@ bool firstInstance();
 // that. Throws std::runtime_error, saying why, if it cannot.
 void setStartAtLogin(bool start);
 
+// Gets the OS ready to show the app's windows. Called before the first one opens.
+void prepareWindows();
+
 // The functions below act on the app's preview window, found by its title.
 
 // Brings the window to the front, if there is one.
 void activateWindow(const std::string& title);
+
+// Keeps the window above other windows, or stops that.
+void keepOnTop(const std::string& title, bool onTop);
 
 // Gives the window the executable's icon in place of the generic one.
 void setWindowIcon(const std::string& title);

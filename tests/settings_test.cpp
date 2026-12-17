@@ -55,7 +55,8 @@ TEST_F(SettingsTest, ReadsValues)
 {
     const Settings settings = loadSettings(
         write("%YAML:1.0\ncamera: 2\nalways_on_top: false\nscroll_notches: 5\nscroll_by_page: true\n"
-              "count_blinks: false\nscroll_down_winks: 3\nscroll_up_winks: 2\nwink_gap_ms: 900\n"
+              "count_blinks: false\nshortest_blink_ms: 150\nscroll_down_winks: 3\nscroll_up_winks: "
+              "2\nwink_gap_ms: 900\n"
               "eye_close_ratio: 0.5\nshow_eye_openness: true\nauto_scroll_winks: 6\n"
               "auto_scroll_interval_ms: 3000\nsmooth_auto_scroll: false\nstart_at_login: true\n"));
 
@@ -63,7 +64,8 @@ TEST_F(SettingsTest, ReadsValues)
     EXPECT_FALSE(settings.alwaysOnTop);
     EXPECT_EQ(settings.scrollNotches, 5);
     EXPECT_TRUE(settings.scrollByPage);
-    EXPECT_FALSE(settings.countBlinks);
+    EXPECT_FALSE(settings.winks.countBlinks);
+    EXPECT_EQ(settings.winks.shortestBlink, 150ms);
     EXPECT_EQ(settings.winks.scrollDown, 3);
     EXPECT_EQ(settings.winks.scrollUp, 2);
     EXPECT_EQ(settings.winks.gap, 900ms);
@@ -124,6 +126,12 @@ TEST_F(SettingsTest, RejectsAnAutoScrollIntervalOutOfRange)
 TEST_F(SettingsTest, RejectsATooShortGap)
 {
     EXPECT_THROW(loadSettings(write("%YAML:1.0\nwink_gap_ms: 100\n")), std::invalid_argument);
+}
+
+TEST_F(SettingsTest, RejectsABlinkLimitThatDropsEveryBlink)
+{
+    EXPECT_EQ(errorFor("%YAML:1.0\nshortest_blink_ms: 1000\n"),
+              "settings.yml: shortest_blink_ms must be 0 or more and less than longest_wink_ms");
 }
 
 // OpenCV 5 reads a file without the header as YAML, where OpenCV 4 cannot tell

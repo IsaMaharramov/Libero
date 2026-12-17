@@ -4,12 +4,12 @@
 
 // Sizes are in dialog units, which follow the font, so the window scales with
 // the screen's text size.
-IDD_SETTINGS DIALOGEX 0, 0, 297, 258
+IDD_SETTINGS DIALOGEX 0, 0, 297, 274
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "LiberoScroller settings"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    GROUPBOX        "Winks", IDC_STATIC, 7, 7, 138, 126
+    GROUPBOX        "Winks", IDC_STATIC, 7, 7, 138, 142
     LTEXT           "Scroll down winks", IDC_STATIC, 15, 22, 80, 8
     EDITTEXT        IDC_SCROLL_DOWN_WINKS, 98, 19, 40, 14, ES_NUMBER
     LTEXT           "Scroll up winks", IDC_STATIC, 15, 38, 80, 8
@@ -23,14 +23,16 @@ BEGIN
     LTEXT           "Longest wink (ms)", IDC_STATIC, 15, 102, 80, 8
     EDITTEXT        IDC_LONGEST_WINK, 98, 99, 40, 14, ES_NUMBER
     AUTOCHECKBOX    "Count blinks", IDC_COUNT_BLINKS, 15, 117, 120, 10
+    LTEXT           "Shortest blink (ms)", IDC_STATIC, 15, 134, 80, 8
+    EDITTEXT        IDC_SHORTEST_BLINK, 98, 131, 40, 14, ES_NUMBER
 
-    GROUPBOX        "General", IDC_STATIC, 7, 139, 138, 76
-    LTEXT           "Camera", IDC_STATIC, 15, 154, 80, 8
-    EDITTEXT        IDC_CAMERA, 98, 151, 40, 14, ES_NUMBER
-    LTEXT           "Preview width", IDC_STATIC, 15, 170, 80, 8
-    EDITTEXT        IDC_PREVIEW_WIDTH, 98, 167, 40, 14, ES_NUMBER
-    AUTOCHECKBOX    "Always on top", IDC_ALWAYS_ON_TOP, 15, 185, 120, 10
-    AUTOCHECKBOX    "Start at sign-in", IDC_START_AT_LOGIN, 15, 199, 120, 10
+    GROUPBOX        "General", IDC_STATIC, 7, 155, 138, 76
+    LTEXT           "Camera", IDC_STATIC, 15, 170, 80, 8
+    EDITTEXT        IDC_CAMERA, 98, 167, 40, 14, ES_NUMBER
+    LTEXT           "Preview width", IDC_STATIC, 15, 186, 80, 8
+    EDITTEXT        IDC_PREVIEW_WIDTH, 98, 183, 40, 14, ES_NUMBER
+    AUTOCHECKBOX    "Always on top", IDC_ALWAYS_ON_TOP, 15, 201, 120, 10
+    AUTOCHECKBOX    "Start at sign-in", IDC_START_AT_LOGIN, 15, 215, 120, 10
 
     GROUPBOX        "Scrolling", IDC_STATIC, 152, 7, 138, 78
     LTEXT           "Scroll notches", IDC_STATIC, 160, 22, 80, 8
@@ -50,7 +52,7 @@ BEGIN
     LTEXT           "The setup fits the winks and eye ratios to how you wink.", IDC_STATIC, 160, 163, 128, 16
     PUSHBUTTON      "Run setup", IDC_RUN_SETUP, 160, 183, 60, 14
 
-    LTEXT           "", IDC_ERROR, 7, 221, 283, 10
-    DEFPUSHBUTTON   "Save", IDOK, 176, 237, 55, 14
-    PUSHBUTTON      "Cancel", IDCANCEL, 235, 237, 55, 14
+    LTEXT           "", IDC_ERROR, 7, 237, 283, 10
+    DEFPUSHBUTTON   "Save", IDOK, 176, 253, 55, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 235, 253, 55, 14
 END

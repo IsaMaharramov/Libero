@@ -106,11 +106,12 @@ INT_PTR CALLBACK dialogProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lPa
 
 } // namespace
 
-void showSettingsDialog(const std::string& owner, const std::filesystem::path& file, const Settings& settings)
+bool showSettingsDialog(const std::string& owner, const std::filesystem::path& file, const Settings& settings)
 {
     Edit edit{file, settings};
     DialogBoxParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDD_SETTINGS), findPreview(owner), dialogProc,
                     reinterpret_cast<LPARAM>(&edit));
+    return true;
 }
 
 } // namespace libero::platform

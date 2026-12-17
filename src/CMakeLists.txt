@@ -5,8 +5,10 @@ add_library(libero_core STATIC
     core/eye_state.cpp
     core/face_search.cpp
     core/frame_rate.cpp
+    core/lighting.cpp
     core/setting_keys.cpp
     core/settings.cpp
+    core/settings_menu.cpp
     core/settings_watcher.cpp
     core/settings_writer.cpp
     core/wink_counter.cpp
@@ -23,6 +25,7 @@ add_executable(liberoscroller
     app/app.cpp
     app/camera.cpp
     app/face_tracker.cpp
+    app/keys.cpp
     app/painter.cpp
     app/preview.cpp
     app/preview_text.cpp
@@ -58,7 +61,6 @@ elseif(APPLE)
         platform/autostart.cpp
         platform/platform_macos.cpp
         platform/platform_posix.cpp
-        platform/settings_editor_posix.cpp
         platform/liberoscroller.icns
     )
     target_link_libraries(liberoscroller PRIVATE "-framework ApplicationServices" "-framework CoreFoundation")
@@ -77,8 +79,11 @@ else()
         platform/autostart.cpp
         platform/platform_linux.cpp
         platform/platform_posix.cpp
-        platform/settings_editor_posix.cpp
     )
+    # The desktop's GTK, which OpenCV shows its windows with, keeps the preview on top.
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+    target_link_libraries(liberoscroller PRIVATE PkgConfig::GTK3)
 endif()
 
 # The models and the default settings go next to the executable, or into the

@@ -3,6 +3,7 @@
 #include "app/preview.hpp"
 #include "core/eye_state.hpp"
 #include "core/landmarks.hpp"
+#include "core/settings_menu.hpp"
 
 #include <opencv2/core.hpp>
 
@@ -31,6 +32,11 @@ class Painter
     // to how open the eye is. Marks show the close and open ratios, and the fill
     // turns amber while the eye counts as closed.
     void drawOpenness(const EyePair& eyes);
+
+    // The settings with their values, as many as fit around the selected one,
+    // which is amber. The keys to use, or why the settings cannot be saved, go at
+    // the bottom.
+    void drawMenu(const SettingsMenu& menu);
 
   private:
     // Pixels for a size in logical pixels, at least one.

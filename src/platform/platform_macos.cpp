@@ -2,6 +2,8 @@
 #include "platform/platform.hpp"
 #include "platform/posix.hpp"
 
+#include <opencv2/highgui.hpp>
+
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach-o/dyld.h>
@@ -131,6 +133,15 @@ void pressKey(Key key)
     const CGKeyCode code = key == Key::PageUp ? kPageUpKey : kPageDownKey;
     for (const bool pressed : {true, false})
         post(CGEventCreateKeyboardEvent(nullptr, code, pressed));
+}
+
+// Cocoa needs nothing before the first window.
+void prepareWindows() {}
+
+// OpenCV's Cocoa windows can stay on top themselves.
+void keepOnTop(const std::string& title, bool onTop)
+{
+    cv::setWindowProperty(title, cv::WND_PROP_TOPMOST, onTop ? 1.0 : 0.0);
 }
 
 } // namespace libero::platform

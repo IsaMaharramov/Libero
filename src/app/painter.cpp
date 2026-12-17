@@ -23,6 +23,8 @@ constexpr double kStatusBaseline = 28;
 constexpr double kLargeText = 0.7; // font scale
 constexpr double kSmallText = 0.5;
 constexpr double kSmallLineHeight = 20;
+// From the menu's title to its first row.
+constexpr double kMenuTop = 26;
 constexpr double kStroke = 2;
 constexpr double kEyeDotRadius = 2;
 constexpr double kMeterWidth = 8;
@@ -118,6 +120,38 @@ void Painter::drawOpenness(const EyePair& eyes)
             cv::line(image_, {left - px(kMarkOverhang), y}, {left + width + px(kMarkOverhang), y}, kWhite,
                      px(1));
         }
+    }
+}
+
+void Painter::drawMenu(const SettingsMenu& menu)
+{
+    const int margin = px(kMargin);
+    const int width = image_.cols - 2 * margin;
+    const int lineHeight = px(kSmallLineHeight);
+    drawLine("Settings", {margin, px(kStatusBaseline)}, kLargeText, width, kWhite);
+
+    const bool broken = !menu.error().empty();
+    const std::vector<std::string> footer =
+        wrap(broken ? menu.error() : "Arrows change, Enter saves, Esc cancels", kSmallText, width);
+    int y = image_.rows - margin;
+    for (auto line = footer.rbegin(); line != footer.rend(); ++line, y -= lineHeight)
+        drawLine(*line, {margin, y}, kSmallText, width, broken ? kAmber : kWhite);
+
+    const std::vector<SettingsMenu::Row> rows = menu.rows();
+    const int count = static_cast<int>(rows.size());
+    const int selected = static_cast<int>(menu.selected());
+    const int top = px(kStatusBaseline) + px(kMenuTop);
+    const int shown = std::clamp((y - top) / lineHeight, 1, count);
+    const int first = std::clamp(selected - shown / 2, 0, count - shown);
+    for (int row = first; row < first + shown; ++row)
+    {
+        const int baseline = top + (row - first) * lineHeight;
+        const cv::Scalar& color = row == selected ? kAmber : kWhite;
+        const auto& [label, value] = rows[static_cast<std::size_t>(row)];
+        const int valueWidth = lineWidth(value, kSmallText);
+        drawLine(label, {margin, baseline}, kSmallText, width - valueWidth - margin, color);
+        if (!value.empty())
+            drawLine(value, {image_.cols - margin - valueWidth, baseline}, kSmallText, valueWidth, color);
     }
 }
 

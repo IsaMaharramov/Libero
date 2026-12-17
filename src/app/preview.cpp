@@ -2,8 +2,11 @@
 
 #include "app/painter.hpp"
 #include "app/preview_text.hpp"
+#include "core/lighting.hpp"
 
 #include <opencv2/imgproc.hpp>
+
+#include <optional>
 
 namespace libero
 {
@@ -12,10 +15,19 @@ namespace
 
 const cv::Scalar kBackground{40, 40, 40};
 
-double brightness(const cv::Mat& image)
+// Where the face is in the preview image, from its landmarks.
+std::optional<cv::Rect> faceArea(const std::optional<Landmarks>& landmarks, double frameScale)
 {
-    const cv::Scalar mean = cv::mean(image);
-    return (mean[0] + mean[1] + mean[2]) / 3;
+    if (!landmarks)
+        return std::nullopt;
+    const cv::Rect box = cv::boundingRect(*landmarks);
+    return cv::Rect(cvRound(box.x * frameScale), cvRound(box.y * frameScale), cvRound(box.width * frameScale),
+                    cvRound(box.height * frameScale));
+}
+
+cv::Mat blank(cv::Size size, double scale)
+{
+    return {cvRound(size.height * scale), cvRound(size.width * scale), CV_8UC3, kBackground};
 }
 
 void makeGrey(cv::Mat& image)
@@ -32,7 +44,7 @@ cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const Previ
     const double frameScale = width * scale / frame.cols;
     cv::Mat image;
     cv::resize(frame, image, {}, frameScale, frameScale, cv::INTER_AREA);
-    const PreviewText text = describe(state, brightness(image));
+    const PreviewText text = describe(state, measureLighting(image, faceArea(state.landmarks, frameScale)));
     // A grey image shows at a glance that scrolling is paused.
     if (state.winks.paused())
         makeGrey(image);
@@ -50,8 +62,15 @@ cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const Previ
 
 cv::Mat renderMessage(cv::Size size, double scale, const PreviewText& text)
 {
-    cv::Mat image(cvRound(size.height * scale), cvRound(size.width * scale), CV_8UC3, kBackground);
+    cv::Mat image = blank(size, scale);
     Painter(image, scale).drawText(text, 0.0);
+    return image;
+}
+
+cv::Mat renderMenu(cv::Size size, double scale, const SettingsMenu& menu)
+{
+    cv::Mat image = blank(size, scale);
+    Painter(image, scale).drawMenu(menu);
     return image;
 }
 

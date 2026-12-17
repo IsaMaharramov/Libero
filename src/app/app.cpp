@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/keys.hpp"
 #include "app/preview.hpp"
 #include "app/preview_text.hpp"
 #include "core/eye_aspect_ratio.hpp"
@@ -22,7 +23,6 @@ namespace libero
 namespace
 {
 
-constexpr int kEscapeKey = 27;
 // How long the preview names the command that just ran.
 constexpr auto kCommandShownFor = std::chrono::milliseconds(1500);
 // How long it shows a note, such as that new settings apply.
@@ -38,11 +38,6 @@ bool windowClosed()
     if (visible >= 0.0)
         return visible < 1.0;
     return cv::getWindowProperty(kAppName, cv::WND_PROP_AUTOSIZE) < 0.0;
-}
-
-void keepOnTop(bool onTop)
-{
-    cv::setWindowProperty(kAppName, cv::WND_PROP_TOPMOST, onTop ? 1.0 : 0.0);
 }
 
 cv::Mat startingScreen(cv::Size size, double scale, std::string_view notice)
@@ -97,7 +92,7 @@ void App::run()
     cv::setNumThreads(1);
 
     cv::namedWindow(kAppName, cv::WINDOW_AUTOSIZE);
-    keepOnTop(settings_.alwaysOnTop);
+    platform::keepOnTop(kAppName, settings_.alwaysOnTop);
     platform::setWindowIcon(kAppName);
     // The window shows up before the camera opens, which can take a second.
     cv::imshow(kAppName,
@@ -110,10 +105,12 @@ void App::run()
         reloadSettings(Clock::now());
         const bool live = camera_.read(frame);
         cv::imshow(kAppName, nextPreview(live, frame));
-        const int key = cv::waitKey(live ? 1 : kIdleDelayMs);
-        if (key == kEscapeKey || windowClosed())
+        const PreviewKey key = readKey(cv::waitKeyEx(live ? 1 : kIdleDelayMs));
+        if (windowClosed() || (key == PreviewKey::Escape && !menu_))
             break;
-        if (key == 's' || key == 'S')
+        if (menu_)
+            useMenu(key, Clock::now());
+        else if (key == PreviewKey::Settings)
             editSettings();
     }
     // The app waits for face models still loading before it ends, so the window
@@ -125,6 +122,8 @@ cv::Mat App::nextPreview(bool live, cv::Mat& frame)
 {
     // Read for every frame, as the window can be moved to a screen with another scale.
     const double scale = platform::displayScale(kAppName);
+    if (menu_)
+        return renderMenu(previewSize_, scale, *menu_);
     FaceTracker* tracker = loadedTracker();
     if (!tracker)
         return startingScreen(previewSize_, scale, notice(Clock::now()));
@@ -192,7 +191,7 @@ void App::reloadSettings(Clock::time_point now)
     if (next->camera != settings_.camera)
         camera_.switchTo(next->camera);
     if (next->alwaysOnTop != settings_.alwaysOnTop)
-        keepOnTop(next->alwaysOnTop);
+        platform::keepOnTop(kAppName, next->alwaysOnTop);
     controller_.configure(*next);
     if (next->runSetup && !controller_.setup())
         controller_.startSetup();
@@ -205,9 +204,31 @@ void App::reloadSettings(Clock::time_point now)
         applyStartAtLogin(now);
 }
 
-void App::editSettings() const
+void App::editSettings()
 {
-    platform::showSettingsDialog(kAppName, settingsFile_.file(), settings_);
+    if (!platform::showSettingsDialog(kAppName, settingsFile_.file(), settings_))
+        menu_.emplace(settings_);
+}
+
+void App::useMenu(PreviewKey key, Clock::time_point now)
+{
+    const SettingsMenu::Action action = menu_->press(key);
+    if (action == SettingsMenu::Action::None)
+        return;
+    if (action == SettingsMenu::Action::Save)
+    {
+        try
+        {
+            saveSettings(settingsFile_.file(), menu_->edited());
+        }
+        catch (const std::exception& error)
+        {
+            showNote(error.what(), now);
+        }
+    }
+    menu_.reset();
+    // Winks from before the menu opened were not meant to be continued.
+    controller_.cancel();
 }
 
 // The settings stay fitted for this run even if they cannot be saved.

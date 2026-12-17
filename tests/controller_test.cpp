@@ -49,10 +49,10 @@ class ControllerTest : public ::testing::Test
         }
     }
 
-    // Natural blinks are shorter than deliberate winks.
-    void blink()
+    // Long enough to count, unless shorter.
+    void blink(Clock::duration length = 150ms)
     {
-        feed(kBlink, 100ms);
+        feed(kBlink, length);
         feed(kOpen, 100ms);
     }
 
@@ -72,6 +72,8 @@ TEST_F(ControllerTest, ASetupMeasuresWinksInsteadOfCountingThem)
     EXPECT_FALSE(controller_.takeFinishedSetup());
 
     wink(kLeftWink);
+    EXPECT_FALSE(controller_.takeFinishedSetup());
+    feed(kOpen, 3s);
     const auto setup = controller_.takeFinishedSetup();
     ASSERT_TRUE(setup);
     EXPECT_EQ(setup->winks(), WinkSetup::kWinks);
@@ -94,6 +96,14 @@ TEST_F(ControllerTest, BlinksCountByDefault)
     blink();
     wink(kLeftWink);
     EXPECT_EQ(keepOpen(), Commands{Command::ScrollUp});
+}
+
+TEST_F(ControllerTest, QuickBlinksAreNotCounted)
+{
+    wink(kLeftWink);
+    blink(99ms);
+    wink(kLeftWink);
+    EXPECT_EQ(keepOpen(), Commands{Command::ScrollDown});
 }
 
 TEST_F(ControllerTest, BriefFaceLossKeepsTheCount)
@@ -122,7 +132,7 @@ TEST_F(ControllerTest, CancelDropsTheCount)
 
 TEST_F(ControllerTest, TakesNewSettings)
 {
-    controller_.configure(Settings{.countBlinks = false, .winks = {.scrollDown = 3, .scrollUp = 2}});
+    controller_.configure(Settings{.winks = {.scrollDown = 3, .scrollUp = 2, .countBlinks = false}});
     wink(kLeftWink);
     blink();
     wink(kLeftWink);
@@ -203,7 +213,7 @@ TEST_F(ControllerTest, PauseStopsScrollingOnItsOwn)
 class WinksOnlyTest : public ControllerTest
 {
   protected:
-    WinksOnlyTest() { controller_ = Controller(Settings{.countBlinks = false}); }
+    WinksOnlyTest() { controller_ = Controller(Settings{.winks = {.countBlinks = false}}); }
 };
 
 TEST_F(WinksOnlyTest, BlinksDoNotCount)

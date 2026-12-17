@@ -1,5 +1,7 @@
 #include "app/face_tracker.hpp"
 
+#include "core/lighting.hpp"
+
 #include <opencv2/face/facemarkLBF.hpp>
 #include <opencv2/imgproc.hpp>
 
@@ -23,6 +25,10 @@ constexpr float kMinScore = 0.7f;
 // reaches past the edge of the frame, filled with black. Around the whole frame
 // that border is this share of the frame height.
 constexpr double kBorder = 0.125;
+// Evens out the contrast in tiles of an eighth of the frame, without letting it
+// grow so far that the camera's noise shows.
+constexpr double kClipLimit = 2.0;
+constexpr int kTiles = 8;
 
 std::filesystem::path requireFile(const std::filesystem::path& path)
 {
@@ -67,6 +73,7 @@ FaceTracker::FaceTracker(const std::filesystem::path& modelDir)
     params.verbose = false;
     facemark_ = cv::face::FacemarkLBF::create(params);
     facemark_->loadModel(requireFile(modelDir / "lbfmodel.yaml").string());
+    equalizer_ = cv::createCLAHE(kClipLimit, {kTiles, kTiles});
 }
 
 std::optional<Landmarks> FaceTracker::track(const cv::Mat& frame, Clock::time_point now)
@@ -77,6 +84,9 @@ std::optional<Landmarks> FaceTracker::track(const cv::Mat& frame, Clock::time_po
 
     cv::Mat gray;
     cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
+    // In good light that would move the landmarks a little, so it waits for bad light.
+    if (const cv::Rect inside = *face & cv::Rect({}, gray.size()); !inside.empty() && poorlyLit(gray(inside)))
+        equalizer_->apply(gray, gray);
     std::vector<Landmarks> fitted;
     if (!facemark_->fit(gray, std::vector<cv::Rect>{*face}, fitted) || fitted.empty())
         return std::nullopt;

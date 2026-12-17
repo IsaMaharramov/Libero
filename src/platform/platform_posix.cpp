@@ -1,8 +1,10 @@
-// What Linux and macOS share. Input, file paths and error messages differ between
-// them and live in platform_linux.cpp and platform_macos.cpp.
+// What Linux and macOS share. Input, file paths, error messages and keeping the
+// preview on top differ between them and live in platform_linux.cpp and
+// platform_macos.cpp.
 
 #include "platform/platform.hpp"
 #include "platform/posix.hpp"
+#include "platform/settings_dialog.hpp"
 
 #include <fcntl.h>
 #include <sys/file.h>
@@ -63,6 +65,11 @@ void setWindowIcon(const std::string&) {}
 double displayScale(const std::string&)
 {
     return 1.0;
+}
+
+bool showSettingsDialog(const std::string&, const std::filesystem::path&, const Settings&)
+{
+    return false;
 }
 
 } // namespace libero::platform

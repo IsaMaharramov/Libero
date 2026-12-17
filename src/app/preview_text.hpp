@@ -1,15 +1,16 @@
 #pragma once
 
 #include "app/preview.hpp"
+#include "core/lighting.hpp"
 
 #include <string_view>
 
 namespace libero
 {
 
-// What the preview says about the tracking state. `brightness` is the camera
-// image's mean, from 0 to 255, which explains most frames without a face.
-PreviewText describe(const PreviewState& state, double brightness);
+// What the preview says about the tracking state. How the camera image is lit
+// explains most frames without a face, and much unreliable tracking.
+PreviewText describe(const PreviewState& state, const Lighting& lighting);
 
 // What the preview says while the face models load.
 PreviewText describeLoading(std::string_view notice);

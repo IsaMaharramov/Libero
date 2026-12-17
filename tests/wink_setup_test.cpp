@@ -11,40 +11,111 @@ namespace
 
 using namespace std::chrono_literals;
 
-// Feeds the openness of the more closed eye as a 50 fps camera would.
+using Openness = std::optional<PerEye<double>>;
+
+const Openness kOpen = PerEye<double>{1.0, 1.0};
+const Openness kNoFace;
+
+Openness both(double openness)
+{
+    return PerEye<double>{openness, openness};
+}
+
+// Feeds how open each eye is as a 50 fps camera would.
 class WinkSetupTest : public ::testing::Test
 {
   protected:
-    void feed(std::optional<double> openness, Clock::duration duration)
+    void feed(const Openness& openness, Clock::duration duration)
     {
         for (const auto end = now_ + duration; now_ < end; now_ += 20ms)
             setup_.update(openness, now_);
     }
 
-    void wink(double lowest = 0.3, Clock::duration length = 200ms, Clock::duration gap = 400ms)
+    // The left eye winks while the right one stays at `other`.
+    void wink(double lowest = 0.3, Clock::duration length = 200ms, Clock::duration gap = 400ms,
+              double other = 1.0)
     {
-        feed(lowest, length);
-        feed(1.0, gap);
+        feed(PerEye<double>{lowest, other}, length);
+        feed(kOpen, gap);
+    }
+
+    void blink(double lowest, Clock::duration length) { wink(lowest, length, 400ms, lowest); }
+
+    // Three quick winks that leave the setup asking to look down.
+    void winkThrice(double lowest = 0.2)
+    {
+        feed(kOpen, 1s);
+        for (int i = 0; i < WinkSetup::kWinks; ++i)
+            wink(lowest);
     }
 
     WinkSetup setup_;
     Clock::time_point now_{};
 };
 
-TEST_F(WinkSetupTest, FinishesAfterThreeWinks)
+TEST_F(WinkSetupTest, AsksToLookDownAfterThreeWinks)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     wink();
     wink();
-    EXPECT_FALSE(setup_.finished());
+    EXPECT_EQ(setup_.step(), WinkSetup::Step::Winks);
     wink();
-    EXPECT_TRUE(setup_.finished());
+    EXPECT_EQ(setup_.step(), WinkSetup::Step::LookDown);
     EXPECT_EQ(setup_.winks(), 3);
+
+    feed(both(0.6), 2s);
+    EXPECT_FALSE(setup_.finished());
+    feed(both(0.6), 1s);
+    EXPECT_TRUE(setup_.finished());
+}
+
+TEST_F(WinkSetupTest, LookingDownStaysAboveTheCloseRatio)
+{
+    winkThrice(0.2);
+    feed(both(0.6), 3s);
+    const Settings fitted = setup_.fitted({});
+    EXPECT_DOUBLE_EQ(fitted.eyes.closeRatio, 0.4);
+    EXPECT_DOUBLE_EQ(fitted.eyes.openRatio, 0.5);
+}
+
+TEST_F(WinkSetupTest, WinksComeFirstWhenLookingDownNearlyShutsTheEyes)
+{
+    winkThrice(0.2);
+    feed(both(0.25), 3s);
+    const Settings fitted = setup_.fitted({});
+    EXPECT_DOUBLE_EQ(fitted.eyes.closeRatio, 0.6);
+    EXPECT_DOUBLE_EQ(fitted.eyes.openRatio, 0.8);
+}
+
+TEST_F(WinkSetupTest, WinksWithOneEyeTurnBlinksOff)
+{
+    winkThrice();
+    EXPECT_FALSE(setup_.fitted({}).winks.countBlinks);
+}
+
+TEST_F(WinkSetupTest, BlinksSetHowLongABlinkMustLast)
+{
+    feed(kOpen, 1s);
+    for (int i = 0; i < WinkSetup::kWinks; ++i)
+        blink(0.2, 300ms);
+    const Settings fitted = setup_.fitted({});
+    EXPECT_TRUE(fitted.winks.countBlinks);
+    EXPECT_EQ(fitted.winks.shortestBlink, 150ms);
+}
+
+TEST_F(WinkSetupTest, KeepsBlinksWhenTheOtherEyeNarrows)
+{
+    feed(kOpen, 1s);
+    for (int i = 0; i < WinkSetup::kWinks; ++i)
+        wink(0.2, 200ms, 400ms, 0.75);
+    const Settings fitted = setup_.fitted({});
+    EXPECT_TRUE(fitted.winks.countBlinks);
+    EXPECT_EQ(fitted.winks.shortestBlink, Settings{}.winks.shortestBlink);
 }
 
 TEST_F(WinkSetupTest, PlacesTheRatiosBetweenWinksAndOpenEyes)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     wink(0.2);
     wink(0.4);
     wink(0.3);
@@ -55,7 +126,7 @@ TEST_F(WinkSetupTest, PlacesTheRatiosBetweenWinksAndOpenEyes)
 
 TEST_F(WinkSetupTest, CatchesShallowWinksWithinLimits)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     for (int i = 0; i < WinkSetup::kWinks; ++i)
         wink(0.69);
     const Settings fitted = setup_.fitted({});
@@ -65,7 +136,7 @@ TEST_F(WinkSetupTest, CatchesShallowWinksWithinLimits)
 
 TEST_F(WinkSetupTest, FitsTheWinkTimesToSlowWinks)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     wink(0.3, 700ms, 800ms);
     wink(0.3, 600ms, 900ms);
     wink(0.3, 600ms, 900ms);
@@ -76,7 +147,7 @@ TEST_F(WinkSetupTest, FitsTheWinkTimesToSlowWinks)
 
 TEST_F(WinkSetupTest, KeepsTheUsualTimesForQuickWinks)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     for (int i = 0; i < WinkSetup::kWinks; ++i)
         wink(0.3, 100ms, 200ms);
     const Settings fitted = setup_.fitted({});
@@ -86,7 +157,7 @@ TEST_F(WinkSetupTest, KeepsTheUsualTimesForQuickWinks)
 
 TEST_F(WinkSetupTest, NarrowedEyesAndRestsAreNoWinks)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     wink(0.75);
     wink(0.1, 3s);
     EXPECT_EQ(setup_.winks(), 0);
@@ -94,7 +165,7 @@ TEST_F(WinkSetupTest, NarrowedEyesAndRestsAreNoWinks)
 
 TEST_F(WinkSetupTest, APauseBetweenWinksIsNoGap)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     wink(0.3, 200ms, 5s);
     wink(0.3, 200ms, 400ms);
     wink();
@@ -103,9 +174,9 @@ TEST_F(WinkSetupTest, APauseBetweenWinksIsNoGap)
 
 TEST_F(WinkSetupTest, GivesUpAfterHalfAMinuteWithAFace)
 {
-    feed(std::nullopt, 1min);
+    feed(kNoFace, 1min);
     EXPECT_FALSE(setup_.finished());
-    feed(1.0, 31s);
+    feed(kOpen, 31s);
     EXPECT_TRUE(setup_.finished());
     EXPECT_EQ(setup_.winks(), 0);
     EXPECT_EQ(setup_.fitted({}), Settings{});
@@ -113,16 +184,16 @@ TEST_F(WinkSetupTest, GivesUpAfterHalfAMinuteWithAFace)
 
 TEST_F(WinkSetupTest, DropsAWinkTheFaceLeftDuring)
 {
-    feed(1.0, 1s);
-    feed(0.3, 100ms);
-    feed(std::nullopt, 100ms);
-    feed(1.0, 400ms);
+    feed(kOpen, 1s);
+    feed(PerEye<double>{0.3, 1.0}, 100ms);
+    feed(kNoFace, 100ms);
+    feed(kOpen, 400ms);
     EXPECT_EQ(setup_.winks(), 0);
 }
 
 TEST_F(WinkSetupTest, FittedSettingsPassTheChecks)
 {
-    feed(1.0, 1s);
+    feed(kOpen, 1s);
     for (int i = 0; i < WinkSetup::kWinks; ++i)
         wink(0.0, 2s, 2s);
     EXPECT_NO_THROW(checkSettings(setup_.fitted({})));

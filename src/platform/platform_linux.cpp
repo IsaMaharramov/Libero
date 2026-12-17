@@ -3,6 +3,7 @@
 #include "platform/posix.hpp"
 
 #include <fcntl.h>
+#include <gtk/gtk.h>
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
@@ -168,6 +169,27 @@ void pressKey(Key key)
         input->send(EV_KEY, code, pressed);
         input->sync();
     }
+}
+
+// Wayland leaves it to the desktop whether a window stays on top, and GTK has no
+// way to ask. Through XWayland, which most Wayland desktops run, it can, so X11
+// comes first, unless the user chose otherwise.
+void prepareWindows()
+{
+    setenv("GDK_BACKEND", "x11,wayland", 0);
+}
+
+// OpenCV's GTK windows cannot stay on top themselves, so GTK is asked directly.
+void keepOnTop(const std::string& title, bool onTop)
+{
+    GList* windows = gtk_window_list_toplevels();
+    for (GList* item = windows; item != nullptr; item = item->next)
+    {
+        GtkWindow* window = GTK_WINDOW(item->data);
+        if (const gchar* name = gtk_window_get_title(window); name && title == name)
+            gtk_window_set_keep_above(window, onTop);
+    }
+    g_list_free(windows);
 }
 
 } // namespace libero::platform

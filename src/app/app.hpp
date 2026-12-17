@@ -5,7 +5,9 @@
 #include "core/clock.hpp"
 #include "core/controller.hpp"
 #include "core/frame_rate.hpp"
+#include "core/preview_key.hpp"
 #include "core/settings.hpp"
+#include "core/settings_menu.hpp"
 #include "core/settings_watcher.hpp"
 #include "core/wink_counter.hpp"
 #include "core/wink_setup.hpp"
@@ -48,8 +50,11 @@ class App
     void execute(Command command, Clock::time_point now);
     // Applies an edit of settings.yml once it can be read.
     void reloadSettings(Clock::time_point now);
-    // Opens the settings window. What it saves arrives through the settings file.
-    void editSettings() const;
+    // Opens the settings window, or where there is none the settings menu. What
+    // they save arrives through the settings file.
+    void editSettings();
+    // Passes a key to the settings menu, and saves and closes it when it is done.
+    void useMenu(PreviewKey key, Clock::time_point now);
     // Applies and saves the settings the setup fitted to the user's winks.
     void finishSetup(const WinkSetup& setup, Clock::time_point now);
     // Has the OS start the app at sign-in, or not, as the settings say.
@@ -64,6 +69,8 @@ class App
     Settings settings_;
     std::future<FaceTracker> loading_;
     std::optional<FaceTracker> tracker_;
+    // While it is open the app neither tracks nor scrolls.
+    std::optional<SettingsMenu> menu_;
     Camera camera_;
     Controller controller_;
     FrameRate frameRate_;

@@ -3,11 +3,12 @@
 # LiberoScroller settings. Times are in milliseconds.
 # Keep the first line as it is: the settings reader needs it.
 # Changes apply a moment after you save this file, while the app runs. Press S
-# in the preview to open it, or on Windows the settings window.
+# in the preview to change them there, or on Windows in the settings window.
 
-# The setup asks you to wink a few times and fits the eye ratios and wink times
-# below to how you wink. It runs on the first start and then sets this to false.
-# Set it to true to run it again, or press Run setup in the settings window.
+# The setup asks you to wink a few times and look down, and fits the eye ratios,
+# wink times and blinks below to how you wink. It runs on the first start and
+# then sets this to false. Set it to true to run it again, or choose Run setup in
+# the settings.
 run_setup: true
 
 # Webcam to use: 0 is the default camera.
@@ -22,8 +23,14 @@ pause_winks: 4
 auto_scroll_winks: 5
 
 # If natural blinks run commands you did not mean, set this to false: then only
-# winks with one eye count, and a blink with both eyes never does.
+# winks with one eye count, and a blink with both eyes never does. The setup sets
+# it to false when you wink with one eye.
 count_blinks: true
+
+# Natural blinks are quick, so a blink with both eyes counts only if it lasts this
+# long. Winks with one eye count however quick they are. The setup fits it to how
+# long your blinks last.
+shortest_blink_ms: 100
 
 # The winks are counted once your eyes stay open this long.
 wink_gap_ms: 700

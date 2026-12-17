@@ -147,6 +147,8 @@ void checkSettings(const Settings& settings)
     checkCounts(winks);
     check(winks.gap >= kShortestWinkTiming, "wink_gap_ms must be at least 300");
     check(winks.longest >= kShortestWinkTiming, "longest_wink_ms must be at least 300");
+    check(winks.shortestBlink >= std::chrono::milliseconds::zero() && winks.shortestBlink < winks.longest,
+          "shortest_blink_ms must be 0 or more and less than longest_wink_ms");
     check(0.0 < eyes.closeRatio && eyes.closeRatio < eyes.openRatio && eyes.openRatio < 1.0,
           "expected 0 < eye_close_ratio < eye_open_ratio < 1");
     check(settings.scrollNotches >= 1 && settings.scrollNotches <= 50, "scroll_notches must be 1 to 50");

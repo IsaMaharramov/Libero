@@ -26,23 +26,31 @@ struct WinkRules
     int scrollUp = 3;
     int togglePause = 4;
     int autoScroll = 5;
+    // A blink closes both eyes, a wink only one. Blinks count by default, so people
+    // who cannot wink can blink instead.
+    bool countBlinks = true;
     std::chrono::milliseconds gap{700};
     std::chrono::milliseconds longest{1000};
+    // Natural blinks are quick, so a blink counts only if it lasts this long. A
+    // wink with one eye counts however quick it is.
+    std::chrono::milliseconds shortestBlink{100};
 
     bool operator==(const WinkRules&) const = default;
 };
 
 // Counts quick winks and runs the command for that count once the eyes have
 // stayed open for `gap`. Everyone blinks all the time, so a single wink never
-// runs anything. Closing the eyes for longer than `longest` drops the count, so
-// the user can rest them. While paused, only the pause count is recognised. A
-// pause ends scrolling on its own, which a resume leaves off.
+// runs anything, and a blink quicker than `shortestBlink` is not counted at all.
+// Closing the eyes for longer than `longest` drops the count, so the user can
+// rest them. While paused, only the pause count is recognised. A pause ends
+// scrolling on its own, which a resume leaves off.
 class WinkCounter
 {
   public:
     explicit WinkCounter(WinkRules rules = {});
 
-    Command update(bool eyesClosed, Clock::time_point now);
+    // `closedEyes` is how many eyes are closed: 0, 1 for a wink or 2 for a blink.
+    Command update(int closedEyes, Clock::time_point now);
     void cancel();
     // Drops the count so far, which the old rules may have meant otherwise. A
     // pause stays, and so does scrolling on its own.
@@ -63,6 +71,8 @@ class WinkCounter
     bool paused_ = false;
     bool autoScrolling_ = false;
     bool closed_ = false;
+    // Whether both eyes were shut at the same time since they were last open.
+    bool blink_ = false;
     Clock::time_point changedAt_{};
     std::optional<Clock::time_point> changeSince_;
 };
