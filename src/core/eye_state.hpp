@@ -42,7 +42,7 @@ class EyeState
     struct Sample
     {
         Clock::time_point at;
-        double ear;
+        double ear = 0;
     };
 
     void learn(double ear, Clock::time_point now);
