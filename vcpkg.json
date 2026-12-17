@@ -16,7 +16,6 @@
       "name": "opencv4",
       "default-features": false,
       "features": [
-        "contrib",
         "dnn",
         {
           "name": "dshow",

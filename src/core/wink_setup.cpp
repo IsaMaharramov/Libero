@@ -185,8 +185,8 @@ Settings WinkSetup::fitted(Settings settings) const
     }
 
     double open = openLevel();
-    if (lookDownLevel() > shallowest + kLookDownMargin)
-        open = std::min(open, lookDownLevel());
+    if (const double lookingDown = lookDownLevel(); lookingDown > shallowest + kLookDownMargin)
+        open = std::min(open, lookingDown);
     const double closeRatio = hundredths(std::clamp((shallowest + open) / 2, 0.3, 0.8));
     const double openRatio = hundredths(std::clamp((closeRatio + open) / 2, closeRatio + 0.05, 0.9));
     settings.eyes = {closeRatio, openRatio};

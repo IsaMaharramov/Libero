@@ -71,19 +71,16 @@ void Painter::drawText(const PreviewText& text, double fps)
     const int margin = px(kMargin);
     drawLine(text.status, {margin, px(kStatusBaseline)}, kLargeText, image_.cols - 2 * margin, kWhite);
 
-    int y = image_.rows - margin;
     int helpWidth = image_.cols - 2 * margin;
     if (const long shown = std::lround(fps); shown > 0)
     {
         const std::string rate = std::to_string(shown) + " fps";
         const int width = lineWidth(rate, kSmallText);
-        drawLine(rate, {image_.cols - margin - width, y}, kSmallText, width,
+        drawLine(rate, {image_.cols - margin - width, image_.rows - margin}, kSmallText, width,
                  shown < kLowFrameRate ? kAmber : kWhite);
         helpWidth -= width + margin;
     }
-    const std::vector<std::string> lines = wrap(text.help, kSmallText, helpWidth);
-    for (auto line = lines.rbegin(); line != lines.rend(); ++line, y -= px(kSmallLineHeight))
-        drawLine(*line, {margin, y}, kSmallText, helpWidth, kWhite);
+    drawFooter(text.help, helpWidth, kWhite);
 }
 
 void Painter::drawEyes(const Landmarks& landmarks, const EyePair& eyes, double frameScale)
@@ -91,9 +88,9 @@ void Painter::drawEyes(const Landmarks& landmarks, const EyePair& eyes, double f
     for (std::size_t eye = 0; eye < kEyeCount; ++eye)
     {
         const cv::Scalar color = eyes.closed(eye) ? kAmber : kGreen;
-        for (std::size_t i = 0; i < kPointsPerEye; ++i)
-            cv::circle(image_, landmarks[kEyeBegins[eye] + i] * frameScale, px(kEyeDotRadius), color,
-                       cv::FILLED, cv::LINE_AA);
+        for (const std::size_t point : kEyeOutlines[eye])
+            cv::circle(image_, landmarks[point] * frameScale, px(kEyeDotRadius), color, cv::FILLED,
+                       cv::LINE_AA);
     }
 }
 
@@ -131,17 +128,14 @@ void Painter::drawMenu(const SettingsMenu& menu)
     drawLine("Settings", {margin, px(kStatusBaseline)}, kLargeText, width, kWhite);
 
     const bool broken = !menu.error().empty();
-    const std::vector<std::string> footer =
-        wrap(broken ? menu.error() : "Arrows change, Enter saves, Esc cancels", kSmallText, width);
-    int y = image_.rows - margin;
-    for (auto line = footer.rbegin(); line != footer.rend(); ++line, y -= lineHeight)
-        drawLine(*line, {margin, y}, kSmallText, width, broken ? kAmber : kWhite);
+    const int bottom = drawFooter(broken ? menu.error() : "Arrows change, Enter saves, Esc cancels", width,
+                                  broken ? kAmber : kWhite);
 
     const std::vector<SettingsMenu::Row> rows = menu.rows();
     const int count = static_cast<int>(rows.size());
     const int selected = static_cast<int>(menu.selected());
     const int top = px(kStatusBaseline) + px(kMenuTop);
-    const int shown = std::clamp((y - top) / lineHeight, 1, count);
+    const int shown = std::clamp((bottom - top) / lineHeight, 1, count);
     const int first = std::clamp(selected - shown / 2, 0, count - shown);
     for (int row = first; row < first + shown; ++row)
     {
@@ -184,6 +178,16 @@ std::vector<std::string> Painter::wrap(const std::string& text, double size, int
             std::ranges::for_each(wordsOf(phrase), add);
     }
     return lines;
+}
+
+int Painter::drawFooter(const std::string& text, int maxWidth, const cv::Scalar& color)
+{
+    const int margin = px(kMargin);
+    int y = image_.rows - margin;
+    const std::vector<std::string> lines = wrap(text, kSmallText, maxWidth);
+    for (auto line = lines.rbegin(); line != lines.rend(); ++line, y -= px(kSmallLineHeight))
+        drawLine(*line, {margin, y}, kSmallText, maxWidth, color);
+    return y;
 }
 
 void Painter::drawLine(const std::string& line, cv::Point origin, double size, int maxWidth,

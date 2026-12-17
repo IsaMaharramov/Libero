@@ -47,6 +47,9 @@ class Painter
     // 3 up", and else between words. A word too long for a line of its own is
     // shrunk when drawn.
     std::vector<std::string> wrap(const std::string& text, double size, int maxWidth) const;
+    // Small text wrapped to `maxWidth` pixels, from the bottom margin upward.
+    // Returns the baseline for a line above it.
+    int drawFooter(const std::string& text, int maxWidth, const cv::Scalar& color);
     // Text with a dark outline, shrunk if needed to fit `maxWidth` pixels.
     void drawLine(const std::string& line, cv::Point origin, double size, int maxWidth,
                   const cv::Scalar& color);

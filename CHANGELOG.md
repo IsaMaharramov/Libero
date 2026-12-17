@@ -11,14 +11,16 @@
 
 ### Changed
 
+- The eyes are measured with the face mesh of MediaPipe, an open model under the Apache License 2.0, instead of an LBF landmark model trained on data for research only, so LiberoScroller can now be used commercially. The mesh follows a closing eyelid much more closely and holds steadier while the eyes stay still, including in dim, flat or uneven light. The model is 2.5 MB where the old one was 56 MB, and OpenCV no longer needs its contrib modules. Each frame takes about 6 ms more. Choose **Run setup** once after updating, so the eye ratios are fitted to the new measurements.
 - Quick natural blinks no longer count. A blink with both eyes counts only if it lasts `shortest_blink_ms`, 100 ms by default, while winks with one eye count however quick. The setup fits it to how long your blinks last, and turns `count_blinks` off when you wink with one eye. To have both fitted after updating, choose **Run setup** in the settings.
-- A face in dim or uneven light has its contrast evened out before the landmarks are fitted, which keeps the eyes from looking more closed than they are.
 - On Linux the preview stays above other windows, as `always_on_top` asks. Wayland lets no app keep its window on top, so under Wayland the preview opens through XWayland.
 - The Windows settings window has **Shortest blink (ms)**.
+- Building with the system's OpenCV needs one that reads TFLite models, which it does when built with FlatBuffers. Homebrew's does; Debian's does not, so on Debian build with OpenCV from vcpkg. CI checks that every OpenCV it builds with runs the face mesh, and runs the tests with the sanitizers on Debian on their own.
 
 ### Fixed
 
 - On Linux, the right arrow key no longer opens the settings. OpenCV gave it the code of S.
+- The app builds with OpenCV 5.1, which Homebrew now installs. It no longer has `cv::boundingRect` where the preview looked for it.
 
 ## 3.7.0 (2026-12-17)
 

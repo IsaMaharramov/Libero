@@ -23,6 +23,7 @@ target_link_libraries(libero_core
 add_executable(liberoscroller
     app/main.cpp
     app/app.cpp
+    app/app_settings.cpp
     app/camera.cpp
     app/face_tracker.cpp
     app/keys.cpp
@@ -35,9 +36,9 @@ target_link_libraries(liberoscroller PRIVATE
     libero_options
     opencv_imgproc
     opencv_objdetect
+    opencv_dnn
     opencv_videoio
     opencv_highgui
-    opencv_face
 )
 
 if(WIN32)

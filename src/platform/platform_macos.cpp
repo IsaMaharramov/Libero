@@ -18,6 +18,9 @@ namespace libero::platform
 namespace
 {
 
+// As Info.plist.in names the app.
+constexpr std::string_view kBundleId = "io.github.isamaharramov.liberoscroller";
+
 // kVK_PageUp and kVK_PageDown in Carbon's Events.h.
 constexpr CGKeyCode kPageUpKey = 0x74;
 constexpr CGKeyCode kPageDownKey = 0x79;
@@ -46,9 +49,6 @@ std::filesystem::path executableDir()
     _NSGetExecutablePath(path.data(), &size);
     return std::filesystem::canonical(path.c_str()).parent_path();
 }
-
-// As Info.plist.in names the app.
-constexpr std::string_view kBundleId = "io.github.isamaharramov.liberoscroller";
 
 } // namespace
 

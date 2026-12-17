@@ -1,13 +1,10 @@
 #include "app/face_tracker.hpp"
 
-#include "core/lighting.hpp"
-
-#include <opencv2/face/facemarkLBF.hpp>
 #include <opencv2/imgproc.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
-#include <utility>
 #include <vector>
 
 namespace libero
@@ -25,10 +22,10 @@ constexpr float kMinScore = 0.7f;
 // reaches past the edge of the frame, filled with black. Around the whole frame
 // that border is this share of the frame height.
 constexpr double kBorder = 0.125;
-// Evens out the contrast in tiles of an eighth of the frame, without letting it
-// grow so far that the camera's noise shows.
-constexpr double kClipLimit = 2.0;
-constexpr int kTiles = 8;
+// The mesh looks at a square of 256 pixels that holds the face with a margin,
+// turned so that the eyes are level, as MediaPipe crops it.
+constexpr int kMeshInput = 256;
+constexpr double kMeshMargin = 1.5;
 
 std::filesystem::path requireFile(const std::filesystem::path& path)
 {
@@ -53,13 +50,25 @@ cv::Mat windowOf(const cv::Mat& image, const cv::Rect& window)
     return result;
 }
 
-// The landmark model was trained on square boxes as tall as YuNet's, which run
-// from the forehead to the chin, around the same centre. `face` is a row of
-// YuNet's output: x, y, width and height, then landmarks and the score.
-cv::Rect landmarkBox(const float* face)
+// A square as tall as YuNet's box, which runs from the forehead to the chin,
+// around the same centre: unlike the box's width, its side keeps the size of the
+// face when the head turns. `face` is a row of YuNet's output.
+cv::Rect squareAround(const float* face)
 {
     const float side = face[3];
     return {cvRound(face[0] + (face[2] - side) / 2), cvRound(face[1]), cvRound(side), cvRound(side)};
+}
+
+// Where each pixel of the mesh's input lies in the frame.
+cv::Matx23d meshToFrame(const cv::Rect& box, double tilt)
+{
+    const double scale = box.width * kMeshMargin / kMeshInput;
+    const double cos = std::cos(tilt) * scale;
+    const double sin = std::sin(tilt) * scale;
+    const double half = kMeshInput / 2.0;
+    const double centreX = box.x + box.width / 2.0;
+    const double centreY = box.y + box.height / 2.0;
+    return {cos, -sin, centreX - (cos - sin) * half, sin, cos, centreY - (sin + cos) * half};
 }
 
 } // namespace
@@ -68,12 +77,7 @@ FaceTracker::FaceTracker(const std::filesystem::path& modelDir)
 {
     const auto yunet = requireFile(modelDir / "face_detection_yunet_2023mar.onnx");
     detector_ = cv::FaceDetectorYN::create(yunet.string(), "", {320, 240}, kMinScore);
-
-    cv::face::FacemarkLBF::Params params;
-    params.verbose = false;
-    facemark_ = cv::face::FacemarkLBF::create(params);
-    facemark_->loadModel(requireFile(modelDir / "lbfmodel.yaml").string());
-    equalizer_ = cv::createCLAHE(kClipLimit, {kTiles, kTiles});
+    mesh_ = cv::dnn::readNetFromTFLite(requireFile(modelDir / "face_landmarks_detector.tflite").string());
 }
 
 std::optional<Landmarks> FaceTracker::track(const cv::Mat& frame, Clock::time_point now)
@@ -81,26 +85,17 @@ std::optional<Landmarks> FaceTracker::track(const cv::Mat& frame, Clock::time_po
     const auto face = findFace(frame, now);
     if (!face)
         return std::nullopt;
-
-    cv::Mat gray;
-    cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
-    // In good light that would move the landmarks a little, so it waits for bad light.
-    if (const cv::Rect inside = *face & cv::Rect({}, gray.size()); !inside.empty() && poorlyLit(gray(inside)))
-        equalizer_->apply(gray, gray);
-    std::vector<Landmarks> fitted;
-    if (!facemark_->fit(gray, std::vector<cv::Rect>{*face}, fitted) || fitted.empty())
-        return std::nullopt;
-    return std::move(fitted.front());
+    return fitMesh(frame, *face);
 }
 
-std::optional<cv::Rect> FaceTracker::findFace(const cv::Mat& frame, Clock::time_point now)
+std::optional<FaceTracker::Face> FaceTracker::findFace(const cv::Mat& frame, Clock::time_point now)
 {
     const double scale = std::min(1.0, kDetectionWidth / frame.cols);
     cv::Mat small;
     cv::resize(frame, small, {}, scale, scale, cv::INTER_AREA);
 
     const int minSide = cvRound(small.rows * kMinFaceHeight);
-    std::optional<cv::Rect> face;
+    std::optional<Face> face;
     if (const auto area = search_.nearLastFace(small.size()))
         face = detect(small, area->window, std::max(minSide, area->minSide), area->maxSide);
     if (!face && search_.wholeImageDue(now))
@@ -113,29 +108,58 @@ std::optional<cv::Rect> FaceTracker::findFace(const cv::Mat& frame, Clock::time_
     if (!face)
         return std::nullopt;
 
-    search_.found(*face, now);
-    return scaled(*face, 1.0 / scale);
+    search_.found(face->box, now);
+    return Face{scaled(face->box, 1.0 / scale), face->tilt};
 }
 
 // The largest face in `window` of `image` with sides from `minSide` to `maxSide`
 // pixels. A `maxSide` of 0 sets no upper limit.
-std::optional<cv::Rect> FaceTracker::detect(const cv::Mat& image, const cv::Rect& window, int minSide,
-                                            int maxSide)
+std::optional<FaceTracker::Face> FaceTracker::detect(const cv::Mat& image, const cv::Rect& window,
+                                                     int minSide, int maxSide)
 {
     const cv::Mat input = windowOf(image, window);
     cv::Mat faces;
     detector_->setInputSize(input.size());
     detector_->detect(input, faces);
 
-    std::optional<cv::Rect> largest;
+    std::optional<Face> largest;
     for (int row = 0; row < faces.rows; ++row)
     {
-        const cv::Rect face = landmarkBox(faces.ptr<float>(row)) + window.tl();
-        const bool fits = face.width >= minSide && (maxSide == 0 || face.width <= maxSide);
-        if (fits && (!largest || face.area() > largest->area()))
-            largest = face;
+        // The box, the eye on the left of the image, the other eye, the nose tip,
+        // the mouth corners and the score.
+        const float* found = faces.ptr<float>(row);
+        const cv::Rect box = squareAround(found) + window.tl();
+        const bool fits = box.width >= minSide && (maxSide == 0 || box.width <= maxSide);
+        if (fits && (!largest || box.area() > largest->box.area()))
+            largest = Face{box, std::atan2(found[7] - found[5], found[6] - found[4])};
     }
     return largest;
+}
+
+Landmarks FaceTracker::fitMesh(const cv::Mat& frame, const Face& face)
+{
+    const cv::Matx23d toFrame = meshToFrame(face.box, face.tilt);
+    cv::Mat input;
+    cv::warpAffine(frame, input, toFrame, {kMeshInput, kMeshInput}, cv::INTER_LINEAR | cv::WARP_INVERSE_MAP);
+    mesh_.setInput(cv::dnn::blobFromImage(input, 1.0 / 255, {}, {}, true));
+    std::vector<cv::Mat> outputs;
+    mesh_.forward(outputs, mesh_.getUnconnectedOutLayersNames());
+
+    // The other outputs rate whether a face is in view, which YuNet has decided.
+    const auto points = std::ranges::find_if(
+        outputs, [](const cv::Mat& output) { return output.total() == 3 * kLandmarkCount; });
+    CV_Assert(points != outputs.end());
+    // x, y and depth of each point in the input; the depth is not needed.
+    Landmarks inInput(kLandmarkCount);
+    const float* xyz = points->ptr<float>();
+    for (cv::Point2f& point : inInput)
+    {
+        point = {xyz[0], xyz[1]};
+        xyz += 3;
+    }
+    Landmarks inFrame;
+    cv::transform(inInput, inFrame, toFrame);
+    return inFrame;
 }
 
 } // namespace libero

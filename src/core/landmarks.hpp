@@ -9,16 +9,22 @@
 namespace libero
 {
 
-// 68 facial landmarks in the iBUG 300-W layout.
+// The 478 points of MediaPipe's face mesh, in pixels of the camera frame.
 using Landmarks = std::vector<cv::Point2f>;
 
-inline constexpr std::size_t kLandmarkCount = 68;
+inline constexpr std::size_t kLandmarkCount = 478;
 inline constexpr std::size_t kEyeCount = 2;
 
 template <typename T> using PerEye = std::array<T, kEyeCount>;
 
-// Each eye is outlined by six consecutive points: 36-41 and 42-47.
+// Six points outline each eye: a corner, two points along the upper lid, the
+// other corner, then the two points of the lower lid in the opposite direction.
+// The first eye is the one on the left of the image.
 inline constexpr std::size_t kPointsPerEye = 6;
-inline constexpr PerEye<std::size_t> kEyeBegins{36, 42};
+using EyeOutline = std::array<std::size_t, kPointsPerEye>;
+inline constexpr PerEye<EyeOutline> kEyeOutlines{{
+    {33, 160, 158, 133, 153, 144},
+    {362, 385, 387, 263, 373, 380},
+}};
 
 } // namespace libero

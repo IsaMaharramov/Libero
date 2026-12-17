@@ -146,33 +146,8 @@ jobs:
           path: ${{ matrix.package }}
           if-no-files-found: error
 
-  # The build the README gives developers, with the OpenCV of the package manager,
-  # which installs in minutes where vcpkg takes an hour. Debian 13 has OpenCV 4.10,
-  # new enough for YuNet's model, and Homebrew has OpenCV 5.
-  debian:
-    name: unix preset (Debian 13)
-    runs-on: ubuntu-latest
-    container: debian:trixie
-    steps:
-      - name: Install the compiler and OpenCV
-        run: |
-          apt-get update
-          apt-get install --yes --no-install-recommends ca-certificates git g++ cmake ninja-build \
-            pkg-config libgtk-3-dev libopencv-dev libopencv-contrib-dev libgtest-dev
-
-      - uses: actions/checkout@v7
-
-      - name: Build and test
-        run: |
-          echo "::add-matcher::.github/problem-matchers/compilers.json"
-          echo "::add-matcher::.github/problem-matchers/googletest.json"
-          cmake --workflow --preset unix
-
-      # The tests again, stopping at a memory error, a leak or undefined behaviour,
-      # which a plain build can survive by chance.
-      - name: Test with sanitizers
-        run: cmake --workflow --preset sanitize
-
+  # The build the README gives developers, with Homebrew's OpenCV, which installs
+  # in minutes where vcpkg takes an hour.
   homebrew:
     name: unix preset (Homebrew)
     runs-on: macos-latest
@@ -187,6 +162,31 @@ jobs:
           echo "::add-matcher::.github/problem-matchers/compilers.json"
           echo "::add-matcher::.github/problem-matchers/googletest.json"
           cmake --workflow --preset unix
+
+  # The tests with GCC and the sanitizers, which stop at a memory error, a leak or
+  # undefined behaviour that a plain build can survive by chance. Debian's packages
+  # install in minutes, but its OpenCV cannot read TFLite models, so the face mesh
+  # test is left out.
+  sanitizers:
+    name: sanitizers (Debian 13)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install the compiler and OpenCV
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates git g++ cmake ninja-build \
+            pkg-config libgtk-3-dev libopencv-dev libgtest-dev
+
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: |
+          echo "::add-matcher::.github/problem-matchers/compilers.json"
+          echo "::add-matcher::.github/problem-matchers/googletest.json"
+          cmake --preset sanitize
+          cmake --build --preset sanitize
+          ctest --preset sanitize --exclude-regex RunsTheFaceMesh
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

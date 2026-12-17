@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 #include <opencv2/core.hpp>
 
+#include <array>
+
 namespace libero
 {
 namespace
@@ -12,16 +14,13 @@ namespace
 Landmarks faceWithEyeOpenings(PerEye<float> openings)
 {
     Landmarks points(kLandmarkCount);
-    for (std::size_t i = 0; i < kEyeCount; ++i)
+    for (std::size_t eye = 0; eye < kEyeCount; ++eye)
     {
-        const float half = openings[i] / 2;
-        cv::Point2f* eye = &points[kEyeBegins[i]];
-        eye[0] = {0.0f, 0.0f};
-        eye[1] = {3.0f, -half};
-        eye[2] = {7.0f, -half};
-        eye[3] = {10.0f, 0.0f};
-        eye[4] = {7.0f, half};
-        eye[5] = {3.0f, half};
+        const float half = openings[eye] / 2;
+        const std::array<cv::Point2f, kPointsPerEye> outline{
+            {{0, 0}, {3, -half}, {7, -half}, {10, 0}, {7, half}, {3, half}}};
+        for (std::size_t i = 0; i < kPointsPerEye; ++i)
+            points[kEyeOutlines[eye][i]] = outline[i];
     }
     return points;
 }

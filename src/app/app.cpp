@@ -5,13 +5,11 @@
 #include "app/preview_text.hpp"
 #include "core/eye_aspect_ratio.hpp"
 #include "platform/platform.hpp"
-#include "platform/settings_dialog.hpp"
 
 #include <opencv2/core/utility.hpp>
 #include <opencv2/highgui.hpp>
 
 #include <chrono>
-#include <exception>
 #include <future>
 #include <optional>
 #include <string>
@@ -87,8 +85,8 @@ App::App(const std::filesystem::path& settingsFile, const std::filesystem::path&
 
 void App::run()
 {
-    // Following one face takes a few milliseconds per frame: too little to split
-    // between threads, which would cost several times the work in CPU time.
+    // Following one face takes about ten milliseconds per frame. Threads would
+    // save little of that and cost several times the work in CPU time.
     cv::setNumThreads(1);
 
     cv::namedWindow(kAppName, cv::WINDOW_AUTOSIZE);
@@ -181,88 +179,6 @@ void App::execute(Command command, Clock::time_point now)
     lastCommandAt_ = now;
     if (command == Command::ScrollDown || command == Command::ScrollUp)
         scroll(command == Command::ScrollUp, settings_);
-}
-
-void App::reloadSettings(Clock::time_point now)
-{
-    const std::optional<Settings> next = settingsFile_.poll(now);
-    if (!next || *next == settings_)
-        return;
-    if (next->camera != settings_.camera)
-        camera_.switchTo(next->camera);
-    if (next->alwaysOnTop != settings_.alwaysOnTop)
-        platform::keepOnTop(kAppName, next->alwaysOnTop);
-    controller_.configure(*next);
-    if (next->runSetup && !controller_.setup())
-        controller_.startSetup();
-    // The next camera frame sets the height; until then the shape stays.
-    previewSize_ = {next->previewWidth, next->previewWidth * previewSize_.height / previewSize_.width};
-    const bool startAtLoginChanged = next->startAtLogin != settings_.startAtLogin;
-    settings_ = *next;
-    showNote("Settings updated", now);
-    if (startAtLoginChanged)
-        applyStartAtLogin(now);
-}
-
-void App::editSettings()
-{
-    if (!platform::showSettingsDialog(kAppName, settingsFile_.file(), settings_))
-        menu_.emplace(settings_);
-}
-
-void App::useMenu(PreviewKey key, Clock::time_point now)
-{
-    const SettingsMenu::Action action = menu_->press(key);
-    if (action == SettingsMenu::Action::None)
-        return;
-    if (action == SettingsMenu::Action::Save)
-    {
-        try
-        {
-            saveSettings(settingsFile_.file(), menu_->edited());
-        }
-        catch (const std::exception& error)
-        {
-            showNote(error.what(), now);
-        }
-    }
-    menu_.reset();
-    // Winks from before the menu opened were not meant to be continued.
-    controller_.cancel();
-}
-
-// The settings stay fitted for this run even if they cannot be saved.
-void App::finishSetup(const WinkSetup& setup, Clock::time_point now)
-{
-    Settings fitted = setup.fitted(settings_);
-    fitted.runSetup = false;
-    controller_.configure(fitted);
-    settings_ = fitted;
-    try
-    {
-        saveSettings(settingsFile_.file(), fitted);
-        showNote(setup.winks() > 0 ? "Setup done, settings saved"
-                                   : "Setup saw no winks. Press S to run it again",
-                 now);
-    }
-    catch (const std::exception& error)
-    {
-        showNote(error.what(), now);
-    }
-}
-
-// At every start, so the OS follows the app to wherever it was moved. A failure
-// shows in the preview and leaves the app running.
-void App::applyStartAtLogin(Clock::time_point now)
-{
-    try
-    {
-        platform::setStartAtLogin(settings_.startAtLogin);
-    }
-    catch (const std::exception& error)
-    {
-        showNote(error.what(), now);
-    }
 }
 
 void App::showNote(std::string text, Clock::time_point now)

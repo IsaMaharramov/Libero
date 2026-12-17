@@ -26,10 +26,12 @@ add_executable(libero_tests
 )
 target_compile_definitions(libero_tests PRIVATE
     LIBERO_SETTINGS_FILE="${PROJECT_SOURCE_DIR}/config/settings.yml"
+    LIBERO_MODEL_DIR="${PROJECT_SOURCE_DIR}/models"
 )
 target_link_libraries(libero_tests PRIVATE
     libero_core
     libero_options
+    opencv_dnn
     opencv_highgui
     opencv_videoio
     GTest::gtest_main

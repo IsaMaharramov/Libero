@@ -30,8 +30,4 @@ enum class LightProblem
 
 LightProblem lightProblem(const Lighting& lighting);
 
-// Whether the face in `face`, a greyscale image, is lit so dimly, flatly or from
-// one side that its landmarks land better once its contrast is evened out.
-bool poorlyLit(const cv::Mat& face);
-
 } // namespace libero
