@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- On Linux and macOS, pressing S lists the settings in the preview: the up and down arrows choose one, left and right change it, Enter saves and Esc cancels. It has every setting and **Run setup**, and names a mistake, such as two commands with the same wink count, before it saves. It replaces opening `settings.yml` in a text editor, which someone who cannot use a mouse could not do alone.
+- Downloads for Linux on 64-bit Arm computers and for Macs with an Intel processor.
+- The preview warns of light that makes tracking unreliable: in a dark room it asks for a light in front of you, and with a bright window behind you it asks to close the blinds. When it finds no face, it says which of the two is likely to blame.
+- After the winks, the setup asks you to read the last line on your screen for a few seconds. Looking down narrows the eyes, so it keeps `eye_close_ratio` below how far they narrow then, as long as your winks stay apart from it.
+
+### Changed
+
+- Quick natural blinks no longer count. A blink with both eyes counts only if it lasts `shortest_blink_ms`, 100 ms by default, while winks with one eye count however quick. The setup fits it to how long your blinks last, and turns `count_blinks` off when you wink with one eye. To have both fitted after updating, choose **Run setup** in the settings.
+- A face in dim or uneven light has its contrast evened out before the landmarks are fitted, which keeps the eyes from looking more closed than they are.
+- On Linux the preview stays above other windows, as `always_on_top` asks. Wayland lets no app keep its window on top, so under Wayland the preview opens through XWayland.
+- The Windows settings window has **Shortest blink (ms)**.
+
+### Fixed
+
+- On Linux, the right arrow key no longer opens the settings. OpenCV gave it the code of S.
+
 ## 3.7.0 (2026-12-17)
 
 ### Added
