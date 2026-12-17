@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.7.0 (2026-12-17)
 
 ### Added
 
@@ -14,6 +14,7 @@
 
 - The CI badge no longer turns red when a push replaces a run that was still waiting for an earlier one.
 - Settings load with OpenCV 5, which Homebrew now installs. It reads `true` and `false` as 1 and 0, so an app built on macOS as the README describes refused its own `settings.yml`.
+- Pressing Esc while the face models load closes the window at once. It used to stay on screen, frozen, until they had loaded.
 
 ## 3.6.0 (2026-12-17)
 

@@ -9,7 +9,7 @@
     ]
   },
   "name": "liberoscroller",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "builtin-baseline": "b46d9050a9d40d54d24cac3ef8d50402d421f598",
   "dependencies": [
     {
