@@ -156,6 +156,11 @@ jobs:
           echo "::add-matcher::.github/problem-matchers/googletest.json"
           cmake --workflow --preset unix
 
+      # The tests again, stopping at a memory error, a leak or undefined behaviour,
+      # which a plain build can survive by chance.
+      - name: Test with sanitizers
+        run: cmake --workflow --preset sanitize
+
   homebrew:
     name: unix preset (Homebrew)
     runs-on: macos-latest
@@ -177,6 +182,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # The attestations take a signing certificate, made from the run's identity.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
 
@@ -185,6 +193,12 @@ jobs:
           pattern: LiberoScroller-*
           path: dist
           merge-multiple: true
+
+      # Signed records that this workflow built the downloads from the tagged
+      # commit, which anyone can check with gh attestation verify.
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/LiberoScroller-*
 
       - name: Publish the release
         env:
@@ -206,4 +220,6 @@ jobs:
           for file in "${files[@]}"; do
             printf -- '- `%s`: `%s`\n' "${file#dist/}" "$(sha256sum "$file" | cut -d ' ' -f 1)" >> notes.md
           done
+          printf '\nTo check that a download was built from this release, run `gh attestation verify FILE --repo %s`.\n' \
+            "$GITHUB_REPOSITORY" >> notes.md
           gh release create "$TAG" "${files[@]}" --title "LiberoScroller $version" --notes-file notes.md --verify-tag
