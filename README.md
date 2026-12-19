@@ -216,7 +216,7 @@ gh attestation verify LiberoScroller-3.7.0-win64.zip --repo IsaMaharramov/Libero
 | `models` | The face detector and the face mesh |
 | `config` | Default `settings.yml` |
 | `cmake` | Packaging, and for vcpkg the port that uses the system's GTK on Linux and the triplets for macOS |
-| `docs` | The logo, figures and screenshots of this README |
+| `docs` | The logo, figures and screenshots of this README, and the image GitHub shows when the repository is shared |
 | `.github` | CI workflow and its problem matchers, Dependabot settings, issue forms and the pull request template |
 
 ## Limitations
