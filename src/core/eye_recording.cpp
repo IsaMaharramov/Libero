@@ -3,6 +3,7 @@
 #include <charconv>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <format>
 #include <stdexcept>
 #include <string>
@@ -18,11 +19,23 @@ namespace
 constexpr std::string_view kSettingsPrefix = "# settings.yml: ";
 constexpr std::string_view kColumns = "time_ms,left,right";
 
-template <typename T> std::optional<T> number(std::string_view text)
+std::optional<long long> wholeNumber(std::string_view text)
 {
-    T value{};
+    long long value = 0;
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size())
+    if (error != std::errc{} || end != text.data() + text.size() || text.empty())
+        return std::nullopt;
+    return value;
+}
+
+// strtod rather than from_chars, which Apple's library reads doubles with only
+// from macOS 26. The app never changes the C locale, so the point is a point.
+std::optional<double> ratio(std::string_view text)
+{
+    const std::string copy(text);
+    char* end = nullptr;
+    const double value = std::strtod(copy.c_str(), &end);
+    if (copy.empty() || end != copy.c_str() + copy.size())
         return std::nullopt;
     return value;
 }
@@ -34,15 +47,15 @@ std::optional<std::pair<Clock::duration, EyeRatios>> frame(std::string_view line
     const std::size_t second = line.find(',', first + 1);
     if (second == std::string_view::npos)
         return std::nullopt;
-    const auto time = number<long long>(line.substr(0, first));
+    const auto time = wholeNumber(line.substr(0, first));
     if (!time)
         return std::nullopt;
     const std::chrono::milliseconds since(*time);
     if (second == first + 1 && second + 1 == line.size())
         return std::pair{since, EyeRatios{}};
 
-    const auto left = number<double>(line.substr(first + 1, second - first - 1));
-    const auto right = number<double>(line.substr(second + 1));
+    const auto left = ratio(line.substr(first + 1, second - first - 1));
+    const auto right = ratio(line.substr(second + 1));
     if (!left || !right)
         return std::nullopt;
     return std::pair{since, EyeRatios{PerEye<double>{*left, *right}}};
