@@ -14,8 +14,10 @@
   "dependencies": [
     {
       "name": "opencv4",
+      "$comment": "objdetect, where the face detector is, builds only with calib3d.",
       "default-features": false,
       "features": [
+        "calib3d",
         "dnn",
         {
           "name": "dshow",
