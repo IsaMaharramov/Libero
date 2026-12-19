@@ -212,7 +212,7 @@ Every push to `main` and every pull request runs [the CI workflow](.github/workf
 To publish a release, set the version in `vcpkg.json`, describe it under a heading with that version in `CHANGELOG.md`, and push a tag such as `v3.0.0`. The workflow then creates a GitHub release with the six downloads, their SHA-256 checksums and those notes, and with the manifests that [winget](https://learn.microsoft.com/en-us/windows/package-manager/) needs for the installer. To bring a release to winget, unzip those into `manifests/i/IsaMaharramov/LiberoScroller/<version>` in a fork of [winget-pkgs](https://github.com/microsoft/winget-pkgs) and open a pull request there. Each download also gets a signed [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), so anyone can check that this workflow built it from the tagged commit:
 
 ```sh
-gh attestation verify LiberoScroller-3.7.0-win64.zip --repo IsaMaharramov/Libero
+gh attestation verify LiberoScroller-3.8.0-win64.zip --repo IsaMaharramov/Libero
 ```
 
 ## Project layout

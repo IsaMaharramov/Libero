@@ -14,7 +14,7 @@ body:
     attributes:
       label: Version
       description: The release you run, which names the download and the folder it unpacks to, or the commit you built.
-      placeholder: "3.7.0"
+      placeholder: "3.8.0"
     validations:
       required: true
   - type: input
