@@ -9,6 +9,11 @@
 namespace libero::platform
 {
 
+// Puts the settings window's texts in the language of the app. The template has
+// them in English. It comes before showFields, as a key such as "up" would be
+// translated too.
+void translateTexts(HWND dialog);
+
 // Fills the settings window's fields.
 void showFields(HWND dialog, Settings settings);
 

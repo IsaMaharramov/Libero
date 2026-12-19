@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/preview.hpp"
+#include "app/text_font.hpp"
 #include "core/eye_state.hpp"
 #include "core/landmarks.hpp"
 #include "core/settings_menu.hpp"
@@ -18,12 +19,16 @@ namespace libero
 class Painter
 {
   public:
-    Painter(cv::Mat& image, double scale) : image_(image), scale_(scale) {}
+    Painter(cv::Mat& image, double scale, const TextFont& font) : image_(image), scale_(scale), font_(font) {}
 
     // The status goes at the top and the help at the bottom, which it shares with
     // the frame rate in the right corner, away from the eyes. A long help, such as
     // a settings error, wraps upward. A frame rate of 0 is left out.
     void drawText(const PreviewText& text, double fps);
+
+    // The compact preview: the status and a light for each eye on the first line,
+    // the help on the second, each shrunk to fit. Without `eyes` there are no lights.
+    void drawStrip(const PreviewText& text, const EyePair* eyes);
 
     // Each eye's outline turns amber while that eye counts as closed.
     void drawEyes(const Landmarks& landmarks, const EyePair& eyes, double frameScale);
@@ -56,6 +61,7 @@ class Painter
 
     cv::Mat& image_;
     double scale_;
+    const TextFont& font_;
 };
 
 } // namespace libero

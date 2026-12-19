@@ -14,6 +14,11 @@ run_setup: true
 # Webcam to use: 0 is the default camera.
 camera: 0
 
+# The language of the preview and the settings: en for English, az for
+# Azerbaijani, tr for Turkish, ru for Russian or fr for French. With auto it
+# follows the language of the computer, or English if that is none of them.
+language: auto
+
 # Wink quickly this many times, then keep your eyes open, to run a command.
 # A wink with either eye or a blink with both counts. One blink does nothing,
 # because everyone blinks all the time.
@@ -21,6 +26,18 @@ scroll_down_winks: 2
 scroll_up_winks: 3
 pause_winks: 4
 auto_scroll_winks: 5
+
+# Wink counts that press keys, for what scrolling does not cover: space to play
+# or pause a video, alt+left to go back in a browser, or f5 to reload. Name a
+# key such as space, enter, tab, escape, up, pageup, home, f1 to f12, a letter
+# or a digit, after any keys to hold down: ctrl, alt, shift or cmd, which is the
+# Windows key on a PC. Leave a key empty, as "", to press nothing.
+key_1_winks: 6
+key_1: ""
+key_2_winks: 7
+key_2: ""
+key_3_winks: 8
+key_3: ""
 
 # If natural blinks run commands you did not mean, set this to false: then only
 # winks with one eye count, and a blink with both eyes never does. The setup sets
@@ -60,6 +77,11 @@ smooth_auto_scroll: true
 # Camera preview window.
 preview_width: 400
 always_on_top: true
+
+# Set to true for a slim preview that takes little room on the screen: the status
+# and the help without the camera image, and a light for each eye that turns
+# amber while it counts as closed.
+compact_preview: false
 
 # Set to true to have LiberoScroller start whenever you sign in to the computer.
 start_at_login: false

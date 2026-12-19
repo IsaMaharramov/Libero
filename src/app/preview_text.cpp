@@ -1,11 +1,13 @@
 #include "app/preview_text.hpp"
 
+#include "core/language.hpp"
+
 #include <chrono>
 #include <format>
-#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace libero
 {
@@ -16,13 +18,21 @@ namespace
 std::string seconds(std::chrono::milliseconds time)
 {
     const double count = std::chrono::duration<double>(time).count();
-    return count < 10 ? std::format("{:.1f} s", count) : std::format("{:.0f} s", count);
+    const std::string number = count < 10 ? std::format("{:.1f}", count) : std::format("{:.0f}", count);
+    return trFormat("{} s", localNumber(number));
 }
 
 // The pace of scrolling on its own, such as "8.0 s per notch".
 std::string paceText(const PreviewState& state)
 {
-    return seconds(state.autoScrollInterval) + (state.scrollByPage ? " per page" : " per notch");
+    return trFormat(state.scrollByPage ? "{} per page" : "{} per notch", seconds(state.autoScrollInterval));
+}
+
+// The keys a key command presses, such as "alt+left".
+std::string keysOf(Command command, const WinkCounter& winks)
+{
+    const auto rule = keyRuleOf(command);
+    return rule ? winks.rules().keyRules[*rule].keys : std::string();
 }
 
 std::string commandName(Command command, const WinkCounter& winks)
@@ -30,17 +40,21 @@ std::string commandName(Command command, const WinkCounter& winks)
     switch (command)
     {
     case Command::ScrollDown:
-        return "scroll down";
+        return tr("scroll down");
     case Command::ScrollUp:
-        return "scroll up";
+        return tr("scroll up");
     case Command::TogglePause:
-        return winks.paused() ? "resume" : "pause";
+        return tr(winks.paused() ? "resume" : "pause");
     case Command::ToggleAutoScroll:
-        return winks.autoScrolling() ? "stop" : "auto-scroll";
+        return tr(winks.autoScrolling() ? "stop" : "auto-scroll");
     case Command::Faster:
-        return "faster";
+        return tr("faster");
     case Command::Slower:
-        return "slower";
+        return tr("slower");
+    case Command::PressKey1:
+    case Command::PressKey2:
+    case Command::PressKey3:
+        return trFormat("press {}", keysOf(command, winks));
     case Command::None:
         break;
     }
@@ -52,18 +66,22 @@ std::string doneText(const PreviewState& state)
     switch (state.lastCommand)
     {
     case Command::ScrollDown:
-        return "Scrolled down";
+        return tr("Scrolled down");
     case Command::ScrollUp:
-        return "Scrolled up";
+        return tr("Scrolled up");
     case Command::TogglePause:
-        return state.winks.paused() ? "Paused" : "Resumed";
+        return tr(state.winks.paused() ? "Paused" : "Resumed");
     case Command::ToggleAutoScroll:
         // Once started, the usual status names the pace.
-        return state.winks.autoScrolling() ? "" : "Stopped scrolling";
+        return state.winks.autoScrolling() ? "" : tr("Stopped scrolling");
     case Command::Faster:
-        return "Faster: " + paceText(state);
+        return trFormat("Faster: {}", paceText(state));
     case Command::Slower:
-        return "Slower: " + paceText(state);
+        return trFormat("Slower: {}", paceText(state));
+    case Command::PressKey1:
+    case Command::PressKey2:
+    case Command::PressKey3:
+        return trFormat("Pressed {}", keysOf(state.lastCommand, state.winks));
     case Command::None:
         break;
     }
@@ -73,7 +91,7 @@ std::string doneText(const PreviewState& state)
 std::string statusText(const PreviewState& state)
 {
     if (!state.eyes.calibrated())
-        return "Calibrating: keep your eyes open";
+        return tr("Calibrating: keep your eyes open");
 
     const WinkCounter& winks = state.winks;
     if (winks.count() == 0)
@@ -81,23 +99,27 @@ std::string statusText(const PreviewState& state)
         if (std::string done = doneText(state); !done.empty())
             return done;
         if (winks.paused())
-            return "Paused";
-        return winks.autoScrolling() ? "Scrolling: " + paceText(state) : "Ready";
+            return tr("Paused");
+        return winks.autoScrolling() ? trFormat("Scrolling: {}", paceText(state)) : tr("Ready");
     }
 
-    std::string text = std::to_string(winks.count()) + (winks.count() == 1 ? " wink" : " winks");
+    std::string text = trFormat(winks.count() == 1 ? "{} wink" : "{} winks", winks.count());
     if (const std::string name = commandName(winks.pending(), winks); !name.empty())
-        text += ": " + name;
+        text = trFormat("{}: {}", text, name);
     return text;
 }
 
-// "2 down, 3 up" from each wink count and what it does.
-std::string winkList(std::initializer_list<std::pair<int, std::string_view>> commands)
+// "2 down, 3 up" from each wink count and what it does, the keys last.
+std::string winkList(std::vector<std::pair<int, std::string>> commands, const WinkRules& rules)
 {
+    for (const KeyRule& key : rules.keyRules)
+    {
+        if (!key.keys.empty())
+            commands.emplace_back(key.winks, key.keys);
+    }
     std::string text;
     for (const auto& [count, name] : commands)
-        text += std::to_string(count) + ' ' + std::string(name) + ", ";
-    text.resize(text.size() - 2);
+        text += (text.empty() ? "" : ", ") + std::to_string(count) + ' ' + name;
     return text;
 }
 
@@ -105,28 +127,32 @@ std::string helpText(const WinkCounter& winks)
 {
     const WinkRules& rules = winks.rules();
     if (winks.paused())
-        return "Wink " + std::to_string(rules.togglePause) + " times to resume";
+        return trFormat("Wink {} times to resume", rules.togglePause);
     if (winks.autoScrolling())
-        return winkList({{rules.scrollDown, "faster"},
-                         {rules.scrollUp, "slower"},
-                         {rules.togglePause, "pause"},
-                         {rules.autoScroll, "stop"}});
-    return winkList({{rules.scrollDown, "down"},
-                     {rules.scrollUp, "up"},
-                     {rules.togglePause, "pause"},
-                     {rules.autoScroll, "auto-scroll"}});
+        return winkList({{rules.scrollDown, tr("faster")},
+                         {rules.scrollUp, tr("slower")},
+                         {rules.togglePause, tr("pause")},
+                         {rules.autoScroll, tr("stop")}},
+                        rules);
+    return winkList({{rules.scrollDown, tr("down")},
+                     {rules.scrollUp, tr("up")},
+                     {rules.togglePause, tr("pause")},
+                     {rules.autoScroll, tr("auto-scroll")}},
+                    rules);
 }
 
 PreviewText setupText(const PreviewState& state)
 {
-    const std::string winks = std::to_string(WinkSetup::kWinks);
+    const int winks = WinkSetup::kWinks;
     if (!state.eyes.calibrated())
-        return {"Setup: keep your eyes open", "Then wink " + winks + " times as you would to scroll"};
+        return {tr("Setup: keep your eyes open"),
+                trFormat("Then wink {} times as you would to scroll", winks)};
     if (state.setup->step() == WinkSetup::Step::LookDown)
-        return {"Setup: look at the bottom", "Read the last line on your screen"};
+        return {tr("Setup: look at the bottom"), tr("Read the last line on your screen")};
     const int seen = state.setup->winks();
-    return {seen == 0 ? "Setup: wink " + winks + " times" : std::format("Setup: {} of {} winks", seen, winks),
-            "Wink as you would to scroll"};
+    return {seen == 0 ? trFormat("Setup: wink {} times", winks)
+                      : trFormat("Setup: {} of {} winks", seen, winks),
+            tr("Wink as you would to scroll")};
 }
 
 // Bad light makes the tracking unreliable, which matters more than the help.
@@ -135,9 +161,9 @@ std::string lightAdvice(LightProblem problem)
     switch (problem)
     {
     case LightProblem::Dark:
-        return "Turn on a light in front of you";
+        return tr("Turn on a light in front of you");
     case LightProblem::Backlight:
-        return "Bright light behind you: close the blinds";
+        return tr("Bright light behind you: close the blinds");
     case LightProblem::None:
         break;
     }
@@ -153,10 +179,10 @@ PreviewText trackingText(const PreviewState& state, const Lighting& lighting)
         return {statusText(state),
                 problem == LightProblem::None ? helpText(state.winks) : lightAdvice(problem)};
     if (problem == LightProblem::Dark)
-        return {"Too dark to see your face", lightAdvice(problem)};
+        return {tr("Too dark to see your face"), lightAdvice(problem)};
     if (problem == LightProblem::Backlight)
-        return {"No face in view", lightAdvice(problem)};
-    return {"No face in view", "Sit facing the camera"};
+        return {tr("No face in view"), lightAdvice(problem)};
+    return {tr("No face in view"), tr("Sit facing the camera")};
 }
 
 // The help is what matters least once the user knows the winks, so a notice
@@ -177,13 +203,13 @@ PreviewText describe(const PreviewState& state, const Lighting& lighting)
 
 PreviewText describeLoading(std::string_view notice)
 {
-    return withNotice({"Starting", "Loading the face models"}, notice);
+    return withNotice({tr("Starting"), tr("Loading the face models")}, notice);
 }
 
 PreviewText describeCameraWait(int camera, std::string_view notice)
 {
-    return withNotice(
-        {"Waiting for camera " + std::to_string(camera), "Close other apps that use the camera"}, notice);
+    return withNotice({trFormat("Waiting for camera {}", camera), tr("Close other apps that use the camera")},
+                      notice);
 }
 
 } // namespace libero

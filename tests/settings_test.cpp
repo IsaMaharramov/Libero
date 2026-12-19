@@ -117,6 +117,36 @@ TEST_F(SettingsTest, NamesTwoCommandsWithOneCount)
               "settings.yml: pause_winks and auto_scroll_winks are both 5");
 }
 
+TEST_F(SettingsTest, ReadsKeyRules)
+{
+    const Settings settings = loadSettings(write("%YAML:1.0\nkey_1: alt+left\nkey_2_winks: 9\nkey_2: 5\n"));
+    EXPECT_EQ(settings.winks.keyRules[0], (KeyRule{6, "alt+left"}));
+    // A digit reads as a number.
+    EXPECT_EQ(settings.winks.keyRules[1], (KeyRule{9, "5"}));
+}
+
+TEST_F(SettingsTest, RejectsKeysItCannotPress)
+{
+    EXPECT_EQ(errorFor("%YAML:1.0\nkey_1: ctrl+\n"),
+              "settings.yml: key_1 must name keys, such as space, f5 or alt+left");
+}
+
+// A key rule that is off leaves its count to the others.
+TEST_F(SettingsTest, KeyRulesTakeACountOnlyWhenOn)
+{
+    EXPECT_EQ(errorFor("%YAML:1.0\nkey_1_winks: 2\n"), "");
+    EXPECT_EQ(errorFor("%YAML:1.0\nkey_1_winks: 2\nkey_1: space\n"),
+              "settings.yml: scroll_down_winks and key_1_winks are both 2");
+    EXPECT_EQ(errorFor("%YAML:1.0\nkey_1_winks: 1\n"), "settings.yml: key_1_winks must be 2 to 9");
+}
+
+TEST_F(SettingsTest, ReadsTheLanguage)
+{
+    EXPECT_EQ(loadSettings(write("%YAML:1.0\nlanguage: ru\n")).language, "ru");
+    EXPECT_EQ(errorFor("%YAML:1.0\nlanguage: de\n"),
+              "settings.yml: language must be one of auto, en, az, tr, ru, fr");
+}
+
 TEST_F(SettingsTest, RejectsAnAutoScrollIntervalOutOfRange)
 {
     EXPECT_EQ(errorFor("%YAML:1.0\nauto_scroll_interval_ms: 100\n"),

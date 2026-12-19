@@ -17,6 +17,8 @@ TEST(KeysTest, ReadsTheKeysOfEveryWindowSystem)
     EXPECT_EQ(readKey(13), PreviewKey::Enter);
     EXPECT_EQ(readKey('s'), PreviewKey::Settings);
     EXPECT_EQ(readKey('S' | kNumLock), PreviewKey::Settings);
+    EXPECT_EQ(readKey('r'), PreviewKey::Record);
+    EXPECT_EQ(readKey('R'), PreviewKey::Record);
 
     EXPECT_EQ(readKey(0x260000), PreviewKey::Up);
     EXPECT_EQ(readKey(0xff54 | kNumLock), PreviewKey::Down);

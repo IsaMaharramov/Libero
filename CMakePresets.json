@@ -96,7 +96,7 @@
       "name": "release",
       "configurePreset": "windows",
       "configurations": ["Release"],
-      "generators": ["ZIP"],
+      "generators": ["ZIP", "NSIS"],
       "packageDirectory": "${sourceDir}/build/dist"
     },
     {

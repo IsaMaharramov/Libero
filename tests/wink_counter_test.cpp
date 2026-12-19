@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <vector>
 
 namespace libero
@@ -218,6 +219,39 @@ TEST_F(WinkCounterTest, CancelDropsTheCount)
 {
     wink(2);
     counter_.cancel();
+    EXPECT_EQ(keepOpen(), Commands{});
+}
+
+TEST_F(WinkCounterTest, KeyRulesPressTheirKeys)
+{
+    WinkRules rules;
+    rules.keyRules[1] = {7, "space"};
+    counter_ = WinkCounter(rules);
+    wink(7);
+    EXPECT_EQ(keepOpen(), Commands{Command::PressKey2});
+    EXPECT_EQ(keyRuleOf(Command::PressKey2), 1u);
+    EXPECT_EQ(keyRuleOf(Command::ScrollDown), std::nullopt);
+}
+
+TEST_F(WinkCounterTest, KeyRulesWithoutKeysDoNothing)
+{
+    wink(6);
+    EXPECT_EQ(keepOpen(), Commands{});
+}
+
+TEST_F(WinkCounterTest, KeyRulesWorkWhileAutoScrollingButNotPaused)
+{
+    WinkRules rules;
+    rules.keyRules[0] = {6, "f5"};
+    counter_ = WinkCounter(rules);
+    wink(5);
+    keepOpen();
+    wink(6);
+    EXPECT_EQ(keepOpen(), Commands{Command::PressKey1});
+
+    wink(4);
+    keepOpen();
+    wink(6);
     EXPECT_EQ(keepOpen(), Commands{});
 }
 

@@ -36,5 +36,7 @@ ctest --preset sanitize --exclude-regex RunsTheFaceMesh
   ```
 
 - Keep functions short and names plain. Comments explain why the code does something, not what it does.
+- A recording that shows winks being missed or miscounted goes in `tests/recordings`, with the commands it should make in `tests/replay_test.cpp`. Fix the counting until it makes them, and the test keeps it that way. The recordings there now were generated to look like real ones, and say so at their top.
+- To add a language, copy one of the files in `src/core/translations`, translate the second text of each line, then declare it in `translations.hpp`, list it in `src/CMakeLists.txt`, and add the language to `Language` and `kLanguages` in `src/core/language.hpp` and to `translations()` in `language.cpp`. A test fails until the new file translates every text the app shows. Keep the labels of the settings about as long as the English ones, so that they fit the Windows settings window.
 - Write commit messages in the conventional style, for example `fix: keep the count when the camera reconnects`.
 - Keep one change per pull request, and say how you tested it, in particular whether you tried it with a real camera.

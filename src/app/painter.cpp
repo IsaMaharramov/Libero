@@ -1,5 +1,7 @@
 #include "app/painter.hpp"
 
+#include "core/language.hpp"
+
 #include <opencv2/imgproc.hpp>
 
 #include <algorithm>
@@ -11,7 +13,6 @@ namespace libero
 namespace
 {
 
-constexpr int kFont = cv::FONT_HERSHEY_SIMPLEX;
 const cv::Scalar kWhite{255, 255, 255};
 const cv::Scalar kBlack{0, 0, 0};
 const cv::Scalar kGreen{90, 210, 90};
@@ -20,13 +21,15 @@ const cv::Scalar kAmber{0, 190, 255};
 // Sizes in logical pixels, which a screen set above 100% draws with more pixels.
 constexpr double kMargin = 10;
 constexpr double kStatusBaseline = 28;
-constexpr double kLargeText = 0.7; // font scale
-constexpr double kSmallText = 0.5;
+constexpr double kLargeText = 20;
+constexpr double kSmallText = 14;
 constexpr double kSmallLineHeight = 20;
 // From the menu's title to its first row.
 constexpr double kMenuTop = 26;
-constexpr double kStroke = 2;
+constexpr double kOutline = 1.5;
 constexpr double kEyeDotRadius = 2;
+constexpr double kEyeLightRadius = 6;
+constexpr double kStripStatusBaseline = 26;
 constexpr double kMeterWidth = 8;
 constexpr double kMeterGap = 6;
 constexpr double kMeterTop = 44;
@@ -83,6 +86,23 @@ void Painter::drawText(const PreviewText& text, double fps)
     drawFooter(text.help, helpWidth, kWhite);
 }
 
+void Painter::drawStrip(const PreviewText& text, const EyePair* eyes)
+{
+    const int margin = px(kMargin);
+    int statusWidth = image_.cols - 2 * margin;
+    if (eyes)
+    {
+        const int radius = px(kEyeLightRadius);
+        const int y = px(kStripStatusBaseline) - radius;
+        int x = image_.cols - margin - static_cast<int>(kEyeCount) * 3 * radius + radius;
+        for (std::size_t eye = 0; eye < kEyeCount; ++eye, x += 3 * radius)
+            cv::circle(image_, {x, y}, radius, eyes->closed(eye) ? kAmber : kGreen, cv::FILLED, cv::LINE_AA);
+        statusWidth -= static_cast<int>(kEyeCount) * 3 * radius;
+    }
+    drawLine(text.status, {margin, px(kStripStatusBaseline)}, kLargeText, statusWidth, kWhite);
+    drawLine(text.help, {margin, image_.rows - margin}, kSmallText, image_.cols - 2 * margin, kWhite);
+}
+
 void Painter::drawEyes(const Landmarks& landmarks, const EyePair& eyes, double frameScale)
 {
     for (std::size_t eye = 0; eye < kEyeCount; ++eye)
@@ -125,11 +145,11 @@ void Painter::drawMenu(const SettingsMenu& menu)
     const int margin = px(kMargin);
     const int width = image_.cols - 2 * margin;
     const int lineHeight = px(kSmallLineHeight);
-    drawLine("Settings", {margin, px(kStatusBaseline)}, kLargeText, width, kWhite);
+    drawLine(tr("Settings"), {margin, px(kStatusBaseline)}, kLargeText, width, kWhite);
 
     const bool broken = !menu.error().empty();
-    const int bottom = drawFooter(broken ? menu.error() : "Arrows change, Enter saves, Esc cancels", width,
-                                  broken ? kAmber : kWhite);
+    const int bottom = drawFooter(broken ? menu.error() : tr("Arrows change, Enter saves, Esc cancels"),
+                                  width, broken ? kAmber : kWhite);
 
     const std::vector<SettingsMenu::Row> rows = menu.rows();
     const int count = static_cast<int>(rows.size());
@@ -156,8 +176,7 @@ int Painter::px(double logical) const
 
 int Painter::lineWidth(const std::string& line, double size) const
 {
-    int baseline = 0;
-    return cv::getTextSize(line, kFont, size * scale_, px(kStroke), &baseline).width;
+    return font_.width(line, px(size));
 }
 
 std::vector<std::string> Painter::wrap(const std::string& text, double size, int maxWidth) const
@@ -193,10 +212,8 @@ int Painter::drawFooter(const std::string& text, int maxWidth, const cv::Scalar&
 void Painter::drawLine(const std::string& line, cv::Point origin, double size, int maxWidth,
                        const cv::Scalar& color)
 {
-    const double fit = std::min(1.0, static_cast<double>(maxWidth) / lineWidth(line, size));
-    const double fontScale = size * scale_ * fit;
-    cv::putText(image_, line, origin, kFont, fontScale, kBlack, 2 * px(kStroke), cv::LINE_AA);
-    cv::putText(image_, line, origin, kFont, fontScale, color, px(kStroke), cv::LINE_AA);
+    const double fit = std::min(1.0, static_cast<double>(maxWidth) / std::max(1, lineWidth(line, size)));
+    font_.draw(image_, line, origin, px(size * fit), color, px(kOutline));
 }
 
 } // namespace libero

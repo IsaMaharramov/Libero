@@ -10,6 +10,7 @@ enum class PreviewKey
     Escape,
     Enter,
     Settings,
+    Record,
     Up,
     Down,
     Left,

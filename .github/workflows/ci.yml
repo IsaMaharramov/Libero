@@ -39,7 +39,9 @@ jobs:
             os: windows-latest
             configure: --preset windows -DVCPKG_TARGET_TRIPLET=x64-windows-release -DVCPKG_HOST_TRIPLET=x64-windows-release
             preset: release
-            package: build/dist/*.zip
+            package: |
+              build/dist/*.zip
+              build/dist/*.exe
           # The download needs the glibc of the Ubuntu it is built on, or newer.
           - name: Linux
             os: ubuntu-24.04
@@ -137,6 +139,12 @@ jobs:
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
 
+      # The Windows installer is made with NSIS, which the runner image may lack.
+      - name: Install NSIS
+        if: runner.os == 'Windows'
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --no-progress -y }
+
       - name: Package
         run: cpack --preset ${{ matrix.preset }}
 
@@ -155,7 +163,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install OpenCV
-        run: brew install ninja opencv googletest
+        run: brew install ninja opencv freetype googletest
 
       - name: Build and test
         run: |
@@ -176,7 +184,7 @@ jobs:
         run: |
           apt-get update
           apt-get install --yes --no-install-recommends ca-certificates git g++ cmake ninja-build \
-            pkg-config libgtk-3-dev libopencv-dev libgtest-dev
+            pkg-config libgtk-3-dev libopencv-dev libfreetype-dev libgtest-dev
 
       - uses: actions/checkout@v7
 
@@ -219,6 +227,7 @@ jobs:
         run: |
           version="${TAG#v}"
           files=(
+            "dist/LiberoScroller-$version-win64.exe"
             "dist/LiberoScroller-$version-win64.zip"
             "dist/LiberoScroller-$version-linux-x86_64.tar.gz"
             "dist/LiberoScroller-$version-linux-aarch64.tar.gz"
@@ -236,4 +245,13 @@ jobs:
           done
           printf '\nTo check that a download was built from this release, run `gh attestation verify FILE --repo %s`.\n' \
             "$GITHUB_REPOSITORY" >> notes.md
+          # The winget manifests for this release, for a pull request to winget-pkgs.
+          mkdir winget
+          for template in .github/winget/*.yaml; do
+            sed -e "s/VERSION/$version/g" -e "s/DATE/$(date -u +%F)/" \
+                -e "s/SHA256/$(sha256sum "dist/LiberoScroller-$version-win64.exe" | cut -d ' ' -f 1)/" \
+                "$template" > "winget/$(basename "$template")"
+          done
+          (cd winget && zip -q "../dist/LiberoScroller-$version-winget.zip" ./*.yaml)
+          files+=("dist/LiberoScroller-$version-winget.zip")
           gh release create "$TAG" "${files[@]}" --title "LiberoScroller $version" --notes-file notes.md --verify-tag

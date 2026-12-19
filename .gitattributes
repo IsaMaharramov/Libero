@@ -2,3 +2,4 @@
 * text=auto eol=lf
 *.onnx binary
 *.tflite binary
+*.ttf binary

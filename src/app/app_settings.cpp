@@ -2,6 +2,7 @@
 // window or menu, and from the setup.
 
 #include "app/app.hpp"
+#include "core/language.hpp"
 #include "platform/platform.hpp"
 #include "platform/settings_dialog.hpp"
 
@@ -23,11 +24,10 @@ void App::reloadSettings(Clock::time_point now)
     controller_.configure(*next);
     if (next->runSetup && !controller_.setup())
         controller_.startSetup();
-    // The next camera frame sets the height; until then the shape stays.
-    previewSize_ = {next->previewWidth, next->previewWidth * previewSize_.height / previewSize_.width};
     const bool startAtLoginChanged = next->startAtLogin != settings_.startAtLogin;
     settings_ = *next;
-    showNote("Settings updated", now);
+    applyLanguage();
+    showNote(tr("Settings updated"), now);
     if (startAtLoginChanged)
         applyStartAtLogin(now);
 }
@@ -69,14 +69,19 @@ void App::finishSetup(const WinkSetup& setup, Clock::time_point now)
     try
     {
         saveSettings(settingsFile_.file(), fitted);
-        showNote(setup.winks() > 0 ? "Setup done, settings saved"
-                                   : "Setup saw no winks. Press S to run it again",
+        showNote(tr(setup.winks() > 0 ? "Setup done, settings saved"
+                                      : "Setup saw no winks. Press S to run it again"),
                  now);
     }
     catch (const std::exception& error)
     {
         showNote(error.what(), now);
     }
+}
+
+void App::applyLanguage()
+{
+    setLanguage(chosenLanguage(settings_.language, platform::systemLanguage()));
 }
 
 // At every start, so the OS follows the app to wherever it was moved. A failure

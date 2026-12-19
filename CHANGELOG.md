@@ -4,6 +4,11 @@
 
 ### Added
 
+- Winks can press keys of your choice, for what scrolling does not cover: Space to play or pause a video, Alt+Left to go back in a browser, or F5 to reload. Up to three wink counts, six to eight by default, each press a key with any of Ctrl, Alt, Shift and the Windows or Command key held. Choose them under **Keys** in the settings window on Windows or in the preview's settings list, or set `key_1` to `key_3` in `settings.yml`. They are off until chosen.
+- The preview and the settings speak Azerbaijani, Turkish, Russian and French as well as English, and follow the language of the computer. Choose another under **Language** in the settings, or with `language` in `settings.yml`. The preview now writes with the DejaVu Sans font, which has their letters, in place of OpenCV's own, which had only English ones.
+- A compact preview, for those who want it to take less room: tick **Compact preview** in the settings, or set `compact_preview: true`. A slim strip then shows the status and the help without the camera image, with a light for each eye that turns amber while it counts as closed.
+- A Windows installer, beside the zip, puts LiberoScroller in Program Files and the Start menu, and replaces the last version when run again. Installed this way, the app keeps its settings in `%APPDATA%\LiberoScroller`. Each release also carries the manifests for winget.
+- R in the preview records how open each eye is in every frame, with no image, to `eye-recording.csv` next to `settings.yml`. Attached to a bug report, the recording replays the problem exactly, and the tests replay recordings to keep the counting right.
 - On Linux and macOS, pressing S lists the settings in the preview: the up and down arrows choose one, left and right change it, Enter saves and Esc cancels. It has every setting and **Run setup**, and names a mistake, such as two commands with the same wink count, before it saves. It replaces opening `settings.yml` in a text editor, which someone who cannot use a mouse could not do alone.
 - Downloads for Linux on 64-bit Arm computers and for Macs with an Intel processor.
 - The preview warns of light that makes tracking unreliable: in a dark room it asks for a light in front of you, and with a bright window behind you it asks to close the blinds. When it finds no face, it says which of the two is likely to blame.

@@ -2,9 +2,12 @@ add_library(libero_core STATIC
     core/auto_scroll.cpp
     core/controller.cpp
     core/eye_aspect_ratio.cpp
+    core/eye_recording.cpp
     core/eye_state.cpp
     core/face_search.cpp
     core/frame_rate.cpp
+    core/key_press.cpp
+    core/language.cpp
     core/lighting.cpp
     core/setting_keys.cpp
     core/settings.cpp
@@ -13,6 +16,10 @@ add_library(libero_core STATIC
     core/settings_writer.cpp
     core/wink_counter.cpp
     core/wink_setup.cpp
+    core/translations/azerbaijani.cpp
+    core/translations/french.cpp
+    core/translations/russian.cpp
+    core/translations/turkish.cpp
 )
 target_include_directories(libero_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(libero_core
@@ -30,10 +37,13 @@ add_executable(liberoscroller
     app/painter.cpp
     app/preview.cpp
     app/preview_text.cpp
+    app/text_font.cpp
 )
+find_package(Freetype REQUIRED)
 target_link_libraries(liberoscroller PRIVATE
     libero_core
     libero_options
+    Freetype::Freetype
     opencv_imgproc
     opencv_objdetect
     opencv_dnn
@@ -56,7 +66,7 @@ if(WIN32)
     set_target_properties(liberoscroller PROPERTIES WIN32_EXECUTABLE ON)
     target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
     target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(liberoscroller PRIVATE user32 advapi32)
+    target_link_libraries(liberoscroller PRIVATE user32 advapi32 shell32 ole32)
 elseif(APPLE)
     target_sources(liberoscroller PRIVATE
         platform/autostart.cpp
@@ -87,7 +97,7 @@ else()
     target_link_libraries(liberoscroller PRIVATE PkgConfig::GTK3)
 endif()
 
-# The models and the default settings go next to the executable, or into the
+# The models, the font and the default settings go next to the executable, or into the
 # Resources of the macOS bundle.
 if(APPLE)
     set(resource_dir "$<TARGET_BUNDLE_CONTENT_DIR:liberoscroller>/Resources")
@@ -96,6 +106,7 @@ else()
 endif()
 add_custom_command(TARGET liberoscroller POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/models" "${resource_dir}/models"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/fonts" "${resource_dir}/fonts"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${PROJECT_SOURCE_DIR}/config/settings.yml" "${resource_dir}/settings.yml"
     VERBATIM

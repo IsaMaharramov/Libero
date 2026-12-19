@@ -30,5 +30,14 @@
 #define IDC_PREVIEW_WIDTH 141
 #define IDC_ALWAYS_ON_TOP 142
 #define IDC_START_AT_LOGIN 143
+#define IDC_LANGUAGE 144
+#define IDC_COMPACT_PREVIEW 145
+
+#define IDC_KEY_1_WINKS 150
+#define IDC_KEY_1 151
+#define IDC_KEY_2_WINKS 152
+#define IDC_KEY_2 153
+#define IDC_KEY_3_WINKS 154
+#define IDC_KEY_3 155
 
 #endif

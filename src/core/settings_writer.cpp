@@ -37,6 +37,13 @@ std::string format(std::chrono::milliseconds value)
     return std::to_string(value.count());
 }
 
+// Text the settings check let through has no character YAML would take for
+// something else, but empty text needs its quotes.
+std::string format(const std::string& value)
+{
+    return value.empty() ? "\"\"" : value;
+}
+
 // Two decimals, as the shipped file writes the ratios, unless that would round
 // the value. The shortest text that reads back as the value shows whether it does.
 std::string format(double value)
@@ -150,6 +157,11 @@ void replaceText(const std::filesystem::path& file, const std::string& text)
 void saveSettings(const std::filesystem::path& file, const Settings& settings)
 {
     replaceText(file, withValues(readText(file), settings));
+}
+
+std::string settingsText(const Settings& settings)
+{
+    return withValues(kHeader, settings);
 }
 
 } // namespace libero

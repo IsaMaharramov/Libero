@@ -42,17 +42,25 @@ void makeGrey(cv::Mat& image)
 
 } // namespace
 
-cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const PreviewState& state)
+cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const TextFont& font,
+                      const PreviewState& state)
 {
     const double frameScale = width * scale / frame.cols;
     cv::Mat image;
     cv::resize(frame, image, {}, frameScale, frameScale, cv::INTER_AREA);
     const PreviewText text = describe(state, measureLighting(image, faceArea(state.landmarks, frameScale)));
+    if (state.compact)
+    {
+        cv::Mat strip = blank({width, kCompactPreviewHeight}, scale);
+        const bool seen = state.landmarks && state.eyes.calibrated();
+        Painter(strip, scale, font).drawStrip(text, seen ? &state.eyes : nullptr);
+        return strip;
+    }
     // A grey image shows at a glance that scrolling is paused.
     if (state.winks.paused())
         makeGrey(image);
 
-    Painter painter(image, scale);
+    Painter painter(image, scale, font);
     if (state.landmarks)
     {
         painter.drawEyes(*state.landmarks, state.eyes, frameScale);
@@ -63,17 +71,22 @@ cv::Mat renderPreview(const cv::Mat& frame, int width, double scale, const Previ
     return image;
 }
 
-cv::Mat renderMessage(cv::Size size, double scale, const PreviewText& text)
+cv::Mat renderMessage(cv::Size size, double scale, const TextFont& font, const PreviewText& text,
+                      bool compact)
 {
     cv::Mat image = blank(size, scale);
-    Painter(image, scale).drawText(text, 0.0);
+    Painter painter(image, scale, font);
+    if (compact)
+        painter.drawStrip(text, nullptr);
+    else
+        painter.drawText(text, 0.0);
     return image;
 }
 
-cv::Mat renderMenu(cv::Size size, double scale, const SettingsMenu& menu)
+cv::Mat renderMenu(cv::Size size, double scale, const TextFont& font, const SettingsMenu& menu)
 {
     cv::Mat image = blank(size, scale);
-    Painter(image, scale).drawMenu(menu);
+    Painter(image, scale, font).drawMenu(menu);
     return image;
 }
 

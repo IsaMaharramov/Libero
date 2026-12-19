@@ -1,12 +1,12 @@
-# The release download: the app, the files it reads and the licenses of the code
-# it ships.
+# The release downloads: the app, the files it reads and the licenses of the code
+# it ships. Windows gets an installer as well as the zip.
 
 if(APPLE)
-    # The bundle holds the models and the default settings.
+    # The bundle holds the models, the font and the default settings.
     install(TARGETS liberoscroller BUNDLE DESTINATION .)
 else()
     install(TARGETS liberoscroller RUNTIME DESTINATION .)
-    install(DIRECTORY "${PROJECT_SOURCE_DIR}/models" DESTINATION .)
+    install(DIRECTORY "${PROJECT_SOURCE_DIR}/models" "${PROJECT_SOURCE_DIR}/fonts" DESTINATION .)
     install(FILES "${PROJECT_SOURCE_DIR}/config/settings.yml" DESTINATION .)
 endif()
 install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md" DESTINATION .)
@@ -32,9 +32,11 @@ foreach(copyright IN LISTS copyright_files)
 endforeach()
 
 set(CPACK_PACKAGE_NAME LiberoScroller)
+set(CPACK_PACKAGE_VENDOR "Isa Maharramov")
 if(WIN32)
     set(CPACK_PACKAGE_FILE_NAME "LiberoScroller-${PROJECT_VERSION}-win64")
-    set(CPACK_GENERATOR ZIP)
+    set(CPACK_GENERATOR ZIP NSIS)
+    include("${CMAKE_CURRENT_LIST_DIR}/installer.cmake")
 elseif(APPLE)
     set(CPACK_PACKAGE_FILE_NAME "LiberoScroller-${PROJECT_VERSION}-macos-${CMAKE_SYSTEM_PROCESSOR}")
     set(CPACK_GENERATOR ZIP)

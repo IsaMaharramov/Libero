@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: IsaMaharramov.LiberoScroller
+PackageVersion: VERSION
+PackageLocale: en-US
+Publisher: Isa Maharramov
+PublisherUrl: https://github.com/IsaMaharramov
+PublisherSupportUrl: https://github.com/IsaMaharramov/Libero/issues
+PackageName: LiberoScroller
+PackageUrl: https://github.com/IsaMaharramov/Libero
+License: MIT
+LicenseUrl: https://github.com/IsaMaharramov/Libero/blob/main/LICENSE
+ShortDescription: Scroll by winking, for people who cannot use a mouse or keyboard.
+Description: >-
+  LiberoScroller watches your eyes through the webcam and turns winks into scrolling:
+  two winks scroll down, three scroll up, four pause and five scroll on their own.
+  More winks can press keys you choose. Everything runs on the computer: no video is saved or sent anywhere.
+Tags:
+  - accessibility
+  - assistive-technology
+  - eye-tracking
+  - hands-free
+  - scrolling
+  - webcam
+ReleaseNotesUrl: https://github.com/IsaMaharramov/Libero/releases/tag/vVERSION
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

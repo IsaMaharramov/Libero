@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/key_press.hpp"
+
 #include <filesystem>
 #include <string>
 
@@ -13,9 +15,11 @@ namespace libero::platform
 // settings.
 std::filesystem::path resourceDir();
 
-// The settings file the user edits, which on Windows and Linux is the one in
-// resourceDir(). An app bundle on macOS has to stay as it was signed, so there it
-// is in Application Support, copied from the default on the first start.
+// The settings file the user edits, which on Linux is the one in resourceDir().
+// So is it on Windows, unless the app is installed where the user may not write,
+// and then it is in AppData. An app bundle on macOS has to stay as it was signed,
+// so there it is in Application Support. Both are copied from the default on the
+// first start.
 std::filesystem::path settingsFile();
 
 // Gets the OS ready to take the app's scrolling. Throws, saying what the user can
@@ -29,14 +33,13 @@ void scrollWheel(int notches);
 // freely does. Apps that scroll smoothly move by that share of a notch.
 void turnWheel(int delta);
 
-enum class Key
-{
-    PageUp,
-    PageDown,
-};
+// The code of the language the user reads the system in, such as "fr-FR", or
+// empty if the system does not say.
+std::string systemLanguage();
 
-// Presses and releases the key in the window that has the keyboard focus.
-void pressKey(Key key);
+// Presses the key, with the keys it holds down, in the window that has the
+// keyboard focus, and releases them.
+void pressKey(const KeyPress& press);
 
 void showError(const std::string& message);
 

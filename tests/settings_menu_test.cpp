@@ -78,6 +78,28 @@ TEST_F(SettingsMenuTest, ArrowsChangeTheSelectedSettingWithinItsRange)
     EXPECT_FALSE(menu_.edited().winks.countBlinks);
 }
 
+TEST_F(SettingsMenuTest, KeysGoRoundTheCommonOnesAndOff)
+{
+    select("Key 1");
+    EXPECT_EQ(value(), "off");
+    press(Key::Right);
+    EXPECT_EQ(menu_.edited().winks.keyRules[0].keys, "space");
+    press(Key::Left, 2);
+    EXPECT_EQ(menu_.edited().winks.keyRules[0].keys, "ctrl+shift+tab");
+    EXPECT_EQ(value(), "ctrl+shift+tab");
+}
+
+TEST_F(SettingsMenuTest, LanguagesShowByTheirOwnNames)
+{
+    select("Language");
+    EXPECT_EQ(value(), "Automatic");
+    press(Key::Right, 4);
+    EXPECT_EQ(menu_.edited().language, "ru");
+    EXPECT_EQ(value(), "Русский");
+    press(Key::Right, 2);
+    EXPECT_EQ(menu_.edited().language, "auto");
+}
+
 TEST_F(SettingsMenuTest, AValueOutOfRangeOnlyMovesBack)
 {
     menu_ = SettingsMenu{Settings{.runSetup = false, .previewWidth = 2400}};

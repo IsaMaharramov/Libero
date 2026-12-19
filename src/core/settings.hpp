@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <string>
 
 namespace libero
 {
@@ -28,6 +29,10 @@ struct Settings
     bool startAtLogin = false;
     // A bar for each eye in the preview, to help tune the eye ratios.
     bool showEyeOpenness = false;
+    // A strip with the status and help in place of the camera image.
+    bool compactPreview = false;
+    // A code from kLanguages, or "auto" for the system's language.
+    std::string language = "auto";
     WinkRules winks;
     EyeThresholds eyes;
 
@@ -38,11 +43,15 @@ struct Settings
 // its default. An unknown key, a value of the wrong type or one that breaks the
 // wink rules or ranges throws.
 Settings loadSettings(const std::filesystem::path& file);
+// The same for the text of a settings file, which may be empty.
+Settings parseSettings(const std::string& text);
 
 // Writes the settings into the file, changing only their values: comments and
 // the order of the keys stay. Keys the file lacks go at its end. Throws
 // std::runtime_error if the file cannot be written.
 void saveSettings(const std::filesystem::path& file, const Settings& settings);
+// A settings file with every key, as parseSettings() reads it.
+std::string settingsText(const Settings& settings);
 
 // Throws std::invalid_argument, naming the key, if a setting is out of range or
 // two commands have the same wink count.

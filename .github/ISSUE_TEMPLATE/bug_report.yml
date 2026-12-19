@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What happened
-      description: What you did, what you expected and what happened instead.
+      description: What you did, what you expected and what happened instead. If winks were missed or miscounted, attach an eye recording, which R in the preview makes, as the README describes.
     validations:
       required: true
   - type: input

@@ -4,6 +4,8 @@
 #include "app/preview.hpp"
 #include "app/preview_text.hpp"
 #include "core/eye_aspect_ratio.hpp"
+#include "core/key_press.hpp"
+#include "core/language.hpp"
 #include "platform/platform.hpp"
 
 #include <opencv2/core/utility.hpp>
@@ -12,6 +14,7 @@
 #include <chrono>
 #include <future>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -38,12 +41,7 @@ bool windowClosed()
     return cv::getWindowProperty(kAppName, cv::WND_PROP_AUTOSIZE) < 0.0;
 }
 
-cv::Mat startingScreen(cv::Size size, double scale, std::string_view notice)
-{
-    return renderMessage(size, scale, describeLoading(notice));
-}
-
-std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landmarks)
+EyeRatios measureEyes(const std::optional<Landmarks>& landmarks)
 {
     if (!landmarks)
         return std::nullopt;
@@ -55,7 +53,7 @@ std::optional<PerEye<double>> measureEyes(const std::optional<Landmarks>& landma
 void scroll(bool up, const Settings& settings)
 {
     if (settings.scrollByPage)
-        platform::pressKey(up ? platform::Key::PageUp : platform::Key::PageDown);
+        platform::pressKey({.key = up ? KeyPress::Key::PageUp : KeyPress::Key::PageDown});
     else
         platform::scrollWheel(up ? settings.scrollNotches : -settings.scrollNotches);
 }
@@ -65,19 +63,21 @@ void scroll(bool up, const Settings& settings)
 void scrollOnItsOwn(int units, const Settings& settings)
 {
     if (settings.scrollByPage)
-        platform::pressKey(platform::Key::PageDown);
+        platform::pressKey({.key = KeyPress::Key::PageDown});
     else
         platform::turnWheel(-units);
 }
 
 } // namespace
 
-App::App(const std::filesystem::path& settingsFile, const std::filesystem::path& modelDir)
+App::App(const std::filesystem::path& settingsFile, const std::filesystem::path& resourceDir)
     : settingsFile_(settingsFile), settings_(loadSettings(settingsFile)),
-      loading_(std::async(std::launch::async, [modelDir] { return FaceTracker(modelDir); })),
+      font_(resourceDir / "fonts" / "DejaVuSans-Bold.ttf"),
+      loading_(std::async(std::launch::async, [resourceDir] { return FaceTracker(resourceDir / "models"); })),
       camera_(settings_.camera), controller_(settings_),
-      previewSize_(settings_.previewWidth, settings_.previewWidth * 3 / 4)
+      recordingFile_(settingsFile.parent_path() / "eye-recording.csv")
 {
+    applyLanguage();
     if (settings_.runSetup)
         controller_.startSetup();
     applyStartAtLogin(Clock::now());
@@ -93,8 +93,8 @@ void App::run()
     platform::keepOnTop(kAppName, settings_.alwaysOnTop);
     platform::setWindowIcon(kAppName);
     // The window shows up before the camera opens, which can take a second.
-    cv::imshow(kAppName,
-               startingScreen(previewSize_, platform::displayScale(kAppName), notice(Clock::now())));
+    cv::imshow(kAppName, renderMessage(previewSize(), platform::displayScale(kAppName), font_,
+                                       describeLoading(notice(Clock::now())), settings_.compactPreview));
     cv::waitKey(1);
 
     cv::Mat frame;
@@ -110,6 +110,8 @@ void App::run()
             useMenu(key, Clock::now());
         else if (key == PreviewKey::Settings)
             editSettings();
+        else if (key == PreviewKey::Record)
+            toggleRecording(Clock::now());
     }
     // The app waits for face models still loading before it ends, so the window
     // goes first rather than freezing until then.
@@ -121,10 +123,11 @@ cv::Mat App::nextPreview(bool live, cv::Mat& frame)
     // Read for every frame, as the window can be moved to a screen with another scale.
     const double scale = platform::displayScale(kAppName);
     if (menu_)
-        return renderMenu(previewSize_, scale, *menu_);
+        return renderMenu(imageSize(), scale, font_, *menu_);
     FaceTracker* tracker = loadedTracker();
     if (!tracker)
-        return startingScreen(previewSize_, scale, notice(Clock::now()));
+        return renderMessage(previewSize(), scale, font_, describeLoading(notice(Clock::now())),
+                             settings_.compactPreview);
     return live ? onFrame(*tracker, frame, scale) : onCameraLost(scale);
 }
 
@@ -142,7 +145,10 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
 
     cv::flip(frame, frame, 1);
     const auto landmarks = tracker.track(frame, now);
-    execute(controller_.update(measureEyes(landmarks), now), now);
+    const EyeRatios ratios = measureEyes(landmarks);
+    if (recorder_)
+        recorder_->add(ratios, now);
+    execute(controller_.update(ratios, now), now);
     if (const int units = controller_.autoScrollMove(); units > 0)
         scrollOnItsOwn(units, settings_);
     if (const auto setup = controller_.takeFinishedSetup())
@@ -159,16 +165,19 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
         .autoScrollInterval = controller_.autoScroll().interval(),
         .scrollByPage = settings_.scrollByPage,
         .setup = controller_.setup(),
+        .compact = settings_.compactPreview,
     };
-    previewSize_ = {settings_.previewWidth, settings_.previewWidth * frame.rows / frame.cols};
-    return renderPreview(frame, settings_.previewWidth, scale, state);
+    frameSize_ = frame.size();
+    return renderPreview(frame, settings_.previewWidth, scale, font_, state);
 }
 
 cv::Mat App::onCameraLost(double scale)
 {
     controller_.cancel();
     frameRate_ = {};
-    return renderMessage(previewSize_, scale, describeCameraWait(settings_.camera, notice(Clock::now())));
+    return renderMessage(previewSize(), scale, font_,
+                         describeCameraWait(settings_.camera, notice(Clock::now())),
+                         settings_.compactPreview);
 }
 
 void App::execute(Command command, Clock::time_point now)
@@ -179,12 +188,47 @@ void App::execute(Command command, Clock::time_point now)
     lastCommandAt_ = now;
     if (command == Command::ScrollDown || command == Command::ScrollUp)
         scroll(command == Command::ScrollUp, settings_);
+    else if (const auto rule = keyRuleOf(command))
+    {
+        if (const auto press = parseKeyPress(settings_.winks.keyRules[*rule].keys))
+            platform::pressKey(*press);
+    }
 }
 
 void App::showNote(std::string text, Clock::time_point now)
 {
     note_ = std::move(text);
     noteAt_ = now;
+}
+
+void App::toggleRecording(Clock::time_point now)
+{
+    if (recorder_)
+    {
+        recorder_.reset();
+        showNote(trFormat("Saved {} next to settings.yml", recordingFile_.filename().string()), now);
+        return;
+    }
+    try
+    {
+        recorder_.emplace(recordingFile_, settings_);
+        showNote(tr("Recording the eyes. Press R to stop."), now);
+    }
+    catch (const std::runtime_error& error)
+    {
+        showNote(error.what(), now);
+    }
+}
+
+cv::Size App::imageSize() const
+{
+    const int width = settings_.previewWidth;
+    return {width, width * frameSize_.height / frameSize_.width};
+}
+
+cv::Size App::previewSize() const
+{
+    return settings_.compactPreview ? cv::Size(settings_.previewWidth, kCompactPreviewHeight) : imageSize();
 }
 
 std::string_view App::notice(Clock::time_point now) const

@@ -82,6 +82,7 @@ INT_PTR CALLBACK dialogProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lPa
     {
     case WM_INITDIALOG:
         SetWindowLongPtrW(dialog, DWLP_USER, lParam);
+        translateTexts(dialog);
         showFields(dialog, reinterpret_cast<const Edit*>(lParam)->settings);
         return TRUE;
     case WM_COMMAND:

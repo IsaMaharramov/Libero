@@ -61,6 +61,9 @@ PreviewKey readKey(int code)
     case 's':
     case 'S':
         return PreviewKey::Settings;
+    case 'r':
+    case 'R':
+        return PreviewKey::Record;
     case kGtkLeft:
     case kCocoaLeft:
         return PreviewKey::Left;

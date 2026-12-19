@@ -14,6 +14,9 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace libero::platform
 {
@@ -51,8 +54,11 @@ VirtualInput::VirtualInput() : file_(open("/dev/uinput", O_WRONLY | O_NONBLOCK |
     // Desktops take a device for a mouse only if it can also move and click.
     for (const int axis : {REL_X, REL_Y, REL_WHEEL, REL_WHEEL_HI_RES})
         ioctl(file_, UI_SET_RELBIT, axis);
-    for (const int key : {BTN_LEFT, KEY_PAGEUP, KEY_PAGEDOWN})
+    ioctl(file_, UI_SET_KEYBIT, BTN_LEFT);
+    // The keys a key rule can name lie from Esc to Delete, but for Super.
+    for (int key = KEY_ESC; key <= KEY_DELETE; ++key)
         ioctl(file_, UI_SET_KEYBIT, key);
+    ioctl(file_, UI_SET_KEYBIT, KEY_LEFTMETA);
 
     uinput_setup setup{};
     setup.id.bustype = BUS_VIRTUAL;
@@ -97,6 +103,62 @@ void turn(int units, int notches)
     input->sync();
 }
 
+// The kernel numbers the letter and digit keys along the rows of the keyboard.
+int characterKey(char character)
+{
+    for (const auto& [row, first] :
+         {std::pair{std::string_view("1234567890"), KEY_1}, std::pair{std::string_view("qwertyuiop"), KEY_Q},
+          std::pair{std::string_view("asdfghjkl"), KEY_A}, std::pair{std::string_view("zxcvbnm"), KEY_Z}})
+    {
+        if (const auto at = row.find(character); at != std::string_view::npos)
+            return first + static_cast<int>(at);
+    }
+    return KEY_RESERVED;
+}
+
+int keyCode(const KeyPress& press)
+{
+    using Key = KeyPress::Key;
+    switch (press.key)
+    {
+    case Key::Character:
+        return characterKey(press.character);
+    case Key::Function:
+        return press.function <= 10 ? KEY_F1 + press.function - 1 : KEY_F11 + press.function - 11;
+    case Key::Space:
+        return KEY_SPACE;
+    case Key::Enter:
+        return KEY_ENTER;
+    case Key::Tab:
+        return KEY_TAB;
+    case Key::Escape:
+        return KEY_ESC;
+    case Key::Backspace:
+        return KEY_BACKSPACE;
+    case Key::Delete:
+        return KEY_DELETE;
+    case Key::Insert:
+        return KEY_INSERT;
+    case Key::Home:
+        return KEY_HOME;
+    case Key::End:
+        return KEY_END;
+    case Key::PageUp:
+        return KEY_PAGEUP;
+    case Key::PageDown:
+        return KEY_PAGEDOWN;
+    case Key::Left:
+        return KEY_LEFT;
+    case Key::Right:
+        return KEY_RIGHT;
+    case Key::Up:
+        return KEY_UP;
+    case Key::Down:
+        return KEY_DOWN;
+    }
+    return KEY_RESERVED;
+}
+
 std::filesystem::path executablePath()
 {
     return std::filesystem::read_symlink("/proc/self/exe");
@@ -126,6 +188,18 @@ std::filesystem::path settingsFile()
 }
 
 // The README starts the app from a terminal, where the message shows.
+// The variables that set the language of messages, in the order the C library
+// reads them. LANGUAGE lists languages by preference, such as "fr:en".
+std::string systemLanguage()
+{
+    for (const char* name : {"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"})
+    {
+        if (const char* value = std::getenv(name); value && *value)
+            return value;
+    }
+    return {};
+}
+
 void showError(const std::string& message)
 {
     std::cerr << message << '\n';
@@ -159,14 +233,28 @@ void turnWheel(int delta)
     turn(delta, notches);
 }
 
-void pressKey(Key key)
+void pressKey(const KeyPress& press)
 {
     if (!input)
         return;
-    const int code = key == Key::PageUp ? KEY_PAGEUP : KEY_PAGEDOWN;
-    for (const int pressed : {1, 0})
+    std::vector<int> keys;
+    for (const auto& [held, key] :
+         {std::pair{press.ctrl, KEY_LEFTCTRL}, std::pair{press.alt, KEY_LEFTALT},
+          std::pair{press.shift, KEY_LEFTSHIFT}, std::pair{press.super, KEY_LEFTMETA}})
     {
-        input->send(EV_KEY, code, pressed);
+        if (held)
+            keys.push_back(key);
+    }
+    keys.push_back(keyCode(press));
+
+    for (const int key : keys)
+    {
+        input->send(EV_KEY, key, 1);
+        input->sync();
+    }
+    for (auto key = keys.rbegin(); key != keys.rend(); ++key)
+    {
+        input->send(EV_KEY, *key, 0);
         input->sync();
     }
 }

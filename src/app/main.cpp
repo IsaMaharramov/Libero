@@ -18,7 +18,7 @@ int main()
         libero::platform::prepareInput();
         libero::platform::prepareWindows();
 
-        libero::App app(libero::platform::settingsFile(), libero::platform::resourceDir() / "models");
+        libero::App app(libero::platform::settingsFile(), libero::platform::resourceDir());
         app.run();
         return 0;
     }

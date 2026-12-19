@@ -1,18 +1,22 @@
 #include "core/settings.hpp"
 
 #include "core/auto_scroll.hpp"
+#include "core/key_press.hpp"
+#include "core/language.hpp"
 #include "core/setting_keys.hpp"
 
 #include <opencv2/core.hpp>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
+#include <cstddef>
+#include <format>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace libero
 {
@@ -66,6 +70,13 @@ void read(const cv::FileNode& node, std::chrono::milliseconds& value)
     value = std::chrono::milliseconds(milliseconds);
 }
 
+// A digit key, such as key_1: 5, reads as a number.
+void read(const cv::FileNode& node, std::string& value)
+{
+    check(node.isString() || node.isInt(), node.name() + " must be text");
+    value = node.isInt() ? std::to_string(static_cast<int>(node)) : node.string();
+}
+
 // A misspelt key would otherwise be skipped without a word, leaving the user to
 // wonder why the setting has no effect.
 void readKeys(const cv::FileNode& root, Settings& settings)
@@ -82,22 +93,33 @@ void readKeys(const cv::FileNode& root, Settings& settings)
 
 // Every command needs its own count, and a single wink is just a blink. The keys
 // are named, as a count chosen before a new command came along can clash with it.
+// A key rule that is off takes no count.
 void checkCounts(const WinkRules& winks)
 {
-    const std::array<std::pair<std::string_view, int>, 4> counts{{
+    std::vector<std::pair<std::string, int>> counts{
         {"scroll_down_winks", winks.scrollDown},
         {"scroll_up_winks", winks.scrollUp},
         {"pause_winks", winks.togglePause},
         {"auto_scroll_winks", winks.autoScroll},
-    }};
+    };
+    for (std::size_t rule = 0; rule < kKeyRules; ++rule)
+    {
+        const KeyRule& key = winks.keyRules[rule];
+        const std::string name = std::format("key_{}", rule + 1);
+        check(key.winks >= 2 && key.winks <= 9, name + "_winks must be 2 to 9");
+        if (key.keys.empty())
+            continue;
+        check(parseKeyPress(key.keys).has_value(), name + " must name keys, such as space, f5 or alt+left");
+        counts.emplace_back(name + "_winks", key.winks);
+    }
+
     for (auto count = counts.begin(); count != counts.end(); ++count)
     {
         const auto& [name, value] = *count;
-        check(value >= 2 && value <= 9, std::string(name) + " must be 2 to 9");
+        check(value >= 2 && value <= 9, name + " must be 2 to 9");
         const auto same =
             std::find_if(counts.begin(), count, [&](const auto& other) { return other.second == value; });
-        check(same == count,
-              std::string(same->first) + " and " + std::string(name) + " are both " + std::to_string(value));
+        check(same == count, same->first + " and " + name + " are both " + std::to_string(value));
     }
 }
 
@@ -157,6 +179,12 @@ void checkSettings(const Settings& settings)
           "auto_scroll_interval_ms must be " + std::to_string(kShortestAutoScrollInterval.count()) + " to " +
               std::to_string(kLongestAutoScrollInterval.count()));
     check(settings.previewWidth >= 160 && settings.previewWidth <= 1920, "preview_width must be 160 to 1920");
+    std::string languages = "auto";
+    for (const LanguageInfo& language : kLanguages)
+        languages += ", " + std::string(language.code);
+    const auto known =
+        std::ranges::find(kLanguages, std::string_view(settings.language), &LanguageInfo::code);
+    check(settings.language == "auto" || known != kLanguages.end(), "language must be one of " + languages);
 }
 
 Settings loadSettings(const std::filesystem::path& file)
@@ -172,6 +200,18 @@ Settings loadSettings(const std::filesystem::path& file)
     {
         throw std::invalid_argument("settings.yml: " + std::string(error.what()));
     }
+    return settings;
+}
+
+Settings parseSettings(const std::string& text)
+{
+    Settings settings;
+    if (!text.empty())
+    {
+        const int flags = cv::FileStorage::READ | cv::FileStorage::MEMORY | cv::FileStorage::FORMAT_YAML;
+        readKeys(cv::FileStorage(text, flags).root(), settings);
+    }
+    checkSettings(settings);
     return settings;
 }
 

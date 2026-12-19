@@ -2,8 +2,10 @@
 
 #include "app/camera.hpp"
 #include "app/face_tracker.hpp"
+#include "app/text_font.hpp"
 #include "core/clock.hpp"
 #include "core/controller.hpp"
+#include "core/eye_recording.hpp"
 #include "core/frame_rate.hpp"
 #include "core/preview_key.hpp"
 #include "core/settings.hpp"
@@ -30,9 +32,10 @@ inline constexpr const char* kAppName = "LiberoScroller";
 class App
 {
   public:
-    // Reads the settings, which throws if they are broken, and starts loading the
-    // face models in the background, so the window can open at once.
-    App(const std::filesystem::path& settingsFile, const std::filesystem::path& modelDir);
+    // Reads the settings and the font, which throws if either is broken, and
+    // starts loading the face models in the background, so the window can open
+    // at once. The models and the font are in `resourceDir`.
+    App(const std::filesystem::path& settingsFile, const std::filesystem::path& resourceDir);
 
     // Runs until the user presses Esc or closes the preview window.
     void run();
@@ -57,8 +60,16 @@ class App
     void useMenu(PreviewKey key, Clock::time_point now);
     // Applies and saves the settings the setup fitted to the user's winks.
     void finishSetup(const WinkSetup& setup, Clock::time_point now);
+    // Starts recording the eyes, or stops and says where the recording is.
+    void toggleRecording(Clock::time_point now);
+    // Shows the texts in the language the settings ask for.
+    void applyLanguage();
     // Has the OS start the app at sign-in, or not, as the settings say.
     void applyStartAtLogin(Clock::time_point now);
+    // The camera image's size in the preview, and the preview's size, which is a
+    // strip when compact. Both are in logical pixels.
+    cv::Size imageSize() const;
+    cv::Size previewSize() const;
     // Shows `text` in place of the help for a moment.
     void showNote(std::string text, Clock::time_point now);
     // A settings error, or a note while it is shown.
@@ -67,6 +78,7 @@ class App
     // Watching starts before the first read, so that no edit slips in between.
     SettingsWatcher settingsFile_;
     Settings settings_;
+    TextFont font_;
     std::future<FaceTracker> loading_;
     std::optional<FaceTracker> tracker_;
     // While it is open the app neither tracks nor scrolls.
@@ -74,11 +86,14 @@ class App
     Camera camera_;
     Controller controller_;
     FrameRate frameRate_;
+    // While recording, the eyes of each frame go here, next to settings.yml.
+    std::optional<EyeRecorder> recorder_;
+    std::filesystem::path recordingFile_;
     Command lastCommand_ = Command::None;
     Clock::time_point lastCommandAt_{};
     std::string note_;
     Clock::time_point noteAt_{};
-    cv::Size previewSize_; // in logical pixels, from the last camera frame
+    cv::Size frameSize_{4, 3}; // of the last camera frame, for its shape
 };
 
 } // namespace libero

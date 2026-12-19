@@ -2,8 +2,11 @@
 
 #include "core/clock.hpp"
 
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <optional>
+#include <string>
 
 namespace libero
 {
@@ -18,6 +21,26 @@ enum class Command
     // While scrolling on its own, the scroll counts change its pace instead.
     Faster,
     Slower,
+    // The keys of each key rule, in their order.
+    PressKey1,
+    PressKey2,
+    PressKey3,
+};
+
+// How many key rules there are: key_1 to key_3 in settings.yml.
+inline constexpr std::size_t kKeyRules = 3;
+
+// The key rule whose keys `command` presses, or nothing.
+std::optional<std::size_t> keyRuleOf(Command command);
+
+// A wink count that presses keys, named as parseKeyPress reads them. An empty
+// `keys` turns the rule off and leaves its count to other commands.
+struct KeyRule
+{
+    int winks = 0;
+    std::string keys;
+
+    bool operator==(const KeyRule&) const = default;
 };
 
 struct WinkRules
@@ -34,6 +57,7 @@ struct WinkRules
     // Natural blinks are quick, so a blink counts only if it lasts this long. A
     // wink with one eye counts however quick it is.
     std::chrono::milliseconds shortestBlink{100};
+    std::array<KeyRule, kKeyRules> keyRules{{{6, {}}, {7, {}}, {8, {}}}};
 
     bool operator==(const WinkRules&) const = default;
 };

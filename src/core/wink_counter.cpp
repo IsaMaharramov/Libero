@@ -10,7 +10,18 @@ namespace
 constexpr std::chrono::milliseconds kSettle{60};
 constexpr int kBothEyes = 2;
 
+constexpr auto kFirstKeyRule = static_cast<std::size_t>(Command::PressKey1);
+static_assert(static_cast<std::size_t>(Command::PressKey3) == kFirstKeyRule + kKeyRules - 1);
+
 } // namespace
+
+std::optional<std::size_t> keyRuleOf(Command command)
+{
+    const auto value = static_cast<std::size_t>(command);
+    if (value < kFirstKeyRule || value >= kFirstKeyRule + kKeyRules)
+        return std::nullopt;
+    return value - kFirstKeyRule;
+}
 
 WinkCounter::WinkCounter(WinkRules rules) : rules_(rules) {}
 
@@ -74,6 +85,12 @@ Command WinkCounter::pending() const
         return autoScrolling_ ? Command::Faster : Command::ScrollDown;
     if (count_ == rules_.scrollUp)
         return autoScrolling_ ? Command::Slower : Command::ScrollUp;
+    for (std::size_t rule = 0; rule < kKeyRules; ++rule)
+    {
+        const KeyRule& key = rules_.keyRules[rule];
+        if (!key.keys.empty() && count_ == key.winks)
+            return static_cast<Command>(kFirstKeyRule + rule);
+    }
     return Command::None;
 }
 

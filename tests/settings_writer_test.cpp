@@ -80,6 +80,17 @@ TEST_F(SettingsWriterTest, KeepsWindowsLineEnds)
     EXPECT_EQ(std::ranges::count(saved, '\n'), std::ranges::count(saved, '\r'));
 }
 
+TEST_F(SettingsWriterTest, WritesKeys)
+{
+    Settings settings;
+    settings.winks.keyRules[0].keys = "ctrl+shift+tab";
+    saveSettings(path_, settings);
+
+    EXPECT_NE(text().find("\nkey_1: ctrl+shift+tab\n"), std::string::npos) << text();
+    EXPECT_NE(text().find("\nkey_2: \"\"\n"), std::string::npos) << text();
+    EXPECT_EQ(loadSettings(path_), settings);
+}
+
 TEST_F(SettingsWriterTest, SavingTheShippedSettingsChangesNothing)
 {
     std::filesystem::copy_file(LIBERO_SETTINGS_FILE, path_);

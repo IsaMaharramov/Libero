@@ -40,6 +40,10 @@
           "platform": "windows"
         }
       ]
+    },
+    {
+      "name": "freetype",
+      "default-features": false
     }
   ],
   "features": {
