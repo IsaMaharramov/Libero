@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiberoScroller: scroll by winking</title>
+  <meta name="description" content="Free, open-source app that scrolls documents and web pages when you wink, for people who cannot use a mouse or keyboard. Needs only a webcam.">
+  <meta property="og:title" content="LiberoScroller: scroll by winking">
+  <meta property="og:description" content="Scroll documents and web pages by winking, with only a webcam.">
+  <meta property="og:image" content="https://isamaharramov.github.io/Libero/social-preview.png">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --text: #1f2937; --muted: #4b5563; --page: #ffffff; --panel: #f3f4f6; --accent: #1d4ed8; --on-accent: #ffffff;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --text: #f3f4f6; --muted: #cbd5e1; --page: #111827; --panel: #1f2937; --accent: #93c5fd; --on-accent: #111827; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 1.125rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main, header, footer { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+    a { color: var(--accent); }
+    a:focus-visible, .button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 1rem; top: 1rem; background: var(--page); padding: .5rem; }
+    header { text-align: center; padding-top: 3rem; }
+    header img { width: 6rem; height: 6rem; }
+    h1 { font-size: 2.5rem; margin: .5rem 0 0; }
+    .lead { font-size: 1.35rem; color: var(--muted); margin-top: .25rem; }
+    .button { display: inline-block; margin: 1rem .25rem 0; padding: .8rem 1.6rem; border-radius: .5rem; font-weight: 600;
+              background: var(--accent); color: var(--on-accent); text-decoration: none; }
+    .button.secondary { background: var(--panel); color: var(--text); }
+    .demo { display: block; width: 100%; height: auto; margin: 2.5rem 0 1rem; border-radius: .75rem; }
+    h2 { margin-top: 3rem; font-size: 1.6rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 28rem; }
+    th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--panel); }
+    td:first-child { font-weight: 700; font-size: 1.3rem; width: 5rem; white-space: nowrap; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); padding: 0; list-style: none; }
+    .grid li { background: var(--panel); border-radius: .75rem; padding: 1rem 1.25rem; }
+    .grid strong { display: block; }
+    footer { margin-top: 4rem; padding-bottom: 3rem; color: var(--muted); font-size: 1rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header>
+    <img src="logo.svg" alt="">
+    <h1>LiberoScroller</h1>
+    <p class="lead">Scroll documents and web pages by winking, with only a webcam.</p>
+    <a class="button" href="https://github.com/IsaMaharramov/Libero/releases/latest">Download, free</a>
+    <a class="button secondary" href="https://github.com/IsaMaharramov/Libero#using-it">How to use it</a>
+  </header>
+
+  <main id="main">
+    <img class="demo" src="demo.svg" alt="The preview counts two winks and the page beside it scrolls down; three winks scroll it back up">
+
+    <p>LiberoScroller is for people who cannot use a mouse or keyboard, because of paralysis, ALS, a spinal cord injury or anything else that keeps their hands still. It watches your eyes through the webcam and turns a few quick winks into scrolling, so you can read a long article, a book or a web page on your own.</p>
+
+    <h2>Winks are the commands</h2>
+    <table>
+      <thead><tr><th scope="col">Winks</th><th scope="col">What happens</th></tr></thead>
+      <tbody>
+        <tr><td>2</td><td>Scroll down</td></tr>
+        <tr><td>3</td><td>Scroll up</td></tr>
+        <tr><td>4</td><td>Pause or resume</td></tr>
+        <tr><td>5</td><td>Scroll down on its own, or stop</td></tr>
+        <tr><td>6–8</td><td>Press keys you choose, such as Space to pause a video</td></tr>
+      </tbody>
+    </table>
+    <p>Natural blinks do nothing. A short setup on the first start learns how you wink, and every count can be changed.</p>
+
+    <h2>Made to be left running</h2>
+    <ul class="grid">
+      <li><strong>Private</strong>Everything runs on your computer. No video is saved or sent anywhere.</li>
+      <li><strong>Hands-free all day</strong>It can start when you sign in, and finds the camera again after sleep.</li>
+      <li><strong>In your language</strong>English, Azerbaijani, Turkish, Russian and French.</li>
+      <li><strong>Light on the computer</strong>One CPU core is enough, on Windows, Linux and macOS.</li>
+    </ul>
+
+    <h2>Get it</h2>
+    <p>Download it for Windows, Linux or macOS from the <a href="https://github.com/IsaMaharramov/Libero/releases/latest">latest release</a>. On Windows, the installer puts it in the Start menu. The <a href="https://github.com/IsaMaharramov/Libero#the-first-start">first start</a> explains the one-time steps on each system.</p>
+    <p>LiberoScroller is free and open source under the MIT License. If something does not work for you, <a href="https://github.com/IsaMaharramov/Libero/issues/new/choose">tell us</a>: it helps the next person too.</p>
+  </main>
+
+  <footer>
+    <a href="https://github.com/IsaMaharramov/Libero">Source code on GitHub</a>
+  </footer>
+</body>
+</html>
