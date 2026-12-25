@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Winks keep working when your eyes start to look narrower, as when you turn your head or lean back, or after a helper's face was in view. The eyes could then count as closed until the app was restarted, and auto-scroll stopped too. Now your next blink shows that they are open.
+- Updating on Windows works while LiberoScroller runs. A silent update, such as winget's, left the old program with the new models. Now the installer closes the app, replaces it and opens it again. Uninstalling closes it too.
+- The setup no longer takes natural blinks for winks. A single one could make every blink count afterwards. If you blink with both eyes to scroll, blink three times in a row when the setup asks.
+- With `count_blinks: false`, a wink that the other eye joins for a moment is no longer counted twice.
+- A wink that presses Escape no longer closes LiberoScroller itself. The preview has the keyboard right after the start, so the keys went to it. On Windows they now go to the window behind it, and on Linux and macOS the preview asks you to click the window that should get them.
+- S and R work in the preview with a Russian keyboard layout.
+- On Linux and macOS, winks press the right letters with a keyboard layout that has them on other keys, such as a French one.
+- On Linux, an error that keeps the app from starting shows in a window. Before, only a terminal showed it.
+- The preview says that an eye recording was saved only once all of it is in the file. If the disk is full, for example, it shows the error instead.
+
 ## 3.8.0 (2026-12-20)
 
 ### Added

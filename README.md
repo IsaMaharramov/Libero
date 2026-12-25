@@ -38,7 +38,7 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 ## Using it
 
 1. Download LiberoScroller for your computer from the [latest release](https://github.com/IsaMaharramov/Libero/releases/latest) and start it, as [the first start](#the-first-start) describes for Windows, Linux and macOS.
-2. Sit facing the camera and keep your eyes open for a moment while it calibrates. On the first start a short setup follows: wink three times when the preview asks, the way you will wink to scroll, then read the last line on your screen for a few seconds. It fits the eye and wink settings to how you wink and how far your eyes narrow when you look down, and saves them.
+2. Sit facing the camera and keep your eyes open for a moment while it calibrates. On the first start a short setup follows: wink three times when the preview asks, the way you will wink to scroll, then read the last line on your screen for a few seconds. It fits the eye and wink settings to how you wink and how far your eyes narrow when you look down, and saves them. If you blink with both eyes rather than wink, blink three times in a row, so that the setup can tell these blinks from natural ones.
 3. Click the page you want to read, or ask a helper to, and leave the mouse pointer over it.
 4. Wink quickly a few times, then keep your eyes open. The number of winks picks the command:
 
@@ -51,7 +51,7 @@ LiberoScroller lets people who cannot use a mouse or keyboard scroll documents a
 
 A wink with either eye counts, and so does a blink with both, so use whichever is easier. Natural blinks are quicker, so a blink counts only if it lasts a tenth of a second or more, and a single one does nothing anyway. The setup fits that time to your blinks. If you wink with one eye during the setup, it sets `count_blinks: false`, so that only winks with one eye count. The command runs once your eyes have stayed open for 0.7 seconds. Closing your eyes for more than a second cancels the count, so you can rest them. While paused, only four winks do anything.
 
-Six, seven and eight winks can press keys you choose, for what scrolling does not cover: Space to play or pause a video, Alt+Left to go back in a browser, or F5 to reload. Choose the keys under **Keys** in the settings, or set `key_1` to `key_3` in `settings.yml`. They are off until you do, and they go to the window you last clicked.
+Six, seven and eight winks can press keys you choose, for what scrolling does not cover: Space to play or pause a video, Alt+Left to go back in a browser, or F5 to reload. Choose the keys under **Keys** in the settings, or set `key_1` to `key_3` in `settings.yml`. They are off until you do, and they go to the window you last clicked. If that is the preview, as it is right after the start, they go to the window behind it on Windows, and on Linux and macOS the preview asks you to click the window that should get them.
 
 Five winks start scrolling on its own, so a long page can be read without winking for every move: the page glides down by a notch every 8 seconds. While it runs, two winks make it faster and three slower, five winks stop it, and the preview shows the pace. It waits while you look away or close your eyes, and a pause stops it. With `scroll_by_page: true` it moves a whole page at a time instead, so set `auto_scroll_interval_ms` to about the time you need to read one.
 
@@ -70,6 +70,8 @@ If the camera drops out, for example when the computer wakes from sleep or anoth
 
 Run the `win64.exe` installer, which puts LiberoScroller in Program Files and the Start menu, and start it from there. If you would rather not install it, unzip the `win64` zip into a folder you can change, such as Documents, and run `liberoscroller.exe`. Neither is signed, so the first time Windows may warn that it protected your PC: choose **More info**, then **Run anyway**.
 
+To update, run the installer of the new version. It closes LiberoScroller if it is running, replaces it and opens it again. Your settings stay.
+
 </details>
 
 <details>
@@ -81,12 +83,14 @@ Download `linux-x86_64` for a PC and `linux-aarch64` for an Arm computer. Both r
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-liberoscroller.rules
 ```
 
-Then unpack the download in your home folder and start the app from a terminal, which shows what went wrong if it cannot start:
+Then unpack the download in your home folder and start the app:
 
 ```sh
 tar -xzf LiberoScroller-*-linux-*.tar.gz
 LiberoScroller-*-linux-*/liberoscroller
 ```
+
+If it cannot start, a window says why.
 
 </details>
 
@@ -114,7 +118,7 @@ flowchart LR
 1. YuNet, a small face detection network from the OpenCV model zoo, finds the largest face in the camera frame. In the frames that follow it is first looked for around its last position, at about its last size, which takes a fraction of the time of searching the whole frame.
 2. MediaPipe's face mesh places 478 points on that face, in a square cut around it and turned so that the eyes are level. Six of them outline each eye. Both networks run on the CPU with OpenCV's dnn module.
 3. The eye aspect ratio (Soukupová and Čech, 2016) measures how open each eye is: the height of its opening relative to its width.
-4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again. The setup places the threshold between how far your winks close your eyes and how open they stay otherwise.
+4. Each ratio is compared with that eye's own open value, the median of its last ten seconds, so the threshold suits your eyes, glasses and camera angle. After you have been away for longer than that, it calibrates again. When your eyes suddenly look narrower, for example because you lean back, they can seem closed at first. Your next blink shows that they are open, and the comparison starts again from there. The setup places the threshold between how far your winks close your eyes and how open they stay otherwise.
 5. Quick closures are counted as winks. A closing with both eyes counts only if it lasts longer than a natural blink. Once your eyes stay open, the count picks the command, so you always see the page move.
 
 <p align="center">
