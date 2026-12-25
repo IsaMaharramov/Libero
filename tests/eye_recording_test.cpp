@@ -22,7 +22,10 @@ class EyeRecordingTest : public ::testing::Test
 
     void write(const std::string& text) { std::ofstream(file_) << text; }
 
-    const std::filesystem::path file_ = std::filesystem::temp_directory_path() / "libero_recording_test.csv";
+    const std::filesystem::path file_ =
+        std::filesystem::temp_directory_path() /
+        (std::string("libero_recording_") + ::testing::UnitTest::GetInstance()->current_test_info()->name() +
+         ".csv");
 };
 
 TEST_F(EyeRecordingTest, ReadsBackWhatItRecorded)
@@ -32,12 +35,11 @@ TEST_F(EyeRecordingTest, ReadsBackWhatItRecorded)
     settings.winks.scrollUp = 2;
     settings.language = "fr";
     const Clock::time_point start = Clock::now();
-    {
-        EyeRecorder recorder(file_, settings);
-        recorder.add(PerEye<double>{0.2912, 0.28}, start);
-        recorder.add(std::nullopt, start + 33ms);
-        recorder.add(PerEye<double>{0.05, 0.27}, start + 66ms);
-    }
+    EyeRecorder recorder(file_, settings);
+    recorder.add(PerEye<double>{0.2912, 0.28}, start);
+    recorder.add(std::nullopt, start + 33ms);
+    recorder.add(PerEye<double>{0.05, 0.27}, start + 66ms);
+    recorder.finish();
 
     const EyeRecording recording = readRecording(file_);
     EXPECT_EQ(recording.settings, settings);
@@ -48,6 +50,17 @@ TEST_F(EyeRecordingTest, ReadsBackWhatItRecorded)
     EXPECT_FALSE(recording.frames[1].second);
     EXPECT_EQ(recording.frames[2].first, 66ms);
     EXPECT_EQ(recording.frames[2].second, (PerEye<double>{0.05, 0.27}));
+}
+
+// Every write to this Linux device fails as on a full disk.
+TEST(EyeRecorderTest, TellsThatTheDiskIsFull)
+{
+    const std::filesystem::path fullDisk = "/dev/full";
+    if (!std::filesystem::exists(fullDisk))
+        GTEST_SKIP() << "there is no " << fullDisk;
+    EyeRecorder recorder(fullDisk, Settings{});
+    recorder.add(PerEye<double>{0.29, 0.28}, Clock::now());
+    EXPECT_THROW(recorder.finish(), std::runtime_error);
 }
 
 TEST_F(EyeRecordingTest, ReadsLinesEndedForWindows)

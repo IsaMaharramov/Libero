@@ -103,6 +103,62 @@ TEST_F(WinkSetupTest, BlinksSetHowLongABlinkMustLast)
     EXPECT_EQ(fitted.winks.shortestBlink, 150ms);
 }
 
+TEST_F(WinkSetupTest, NaturalBlinksAreNoWinks)
+{
+    feed(kOpen, 1s);
+    blink(0.1, 140ms);
+    feed(kOpen, 2s);
+    EXPECT_EQ(setup_.winks(), 0);
+
+    wink();
+    blink(0.1, 140ms);
+    wink();
+    EXPECT_EQ(setup_.step(), WinkSetup::Step::Winks);
+    wink();
+    EXPECT_EQ(setup_.step(), WinkSetup::Step::LookDown);
+    EXPECT_FALSE(setup_.fitted({}).winks.countBlinks);
+}
+
+TEST_F(WinkSetupTest, OnlyARowOfBlinksIsMeant)
+{
+    feed(kOpen, 1s);
+    for (int i = 0; i < 5; ++i)
+    {
+        blink(0.1, 200ms);
+        feed(kOpen, 2s);
+    }
+    blink(0.1, 200ms);
+    blink(0.1, 200ms);
+    EXPECT_EQ(setup_.winks(), 2);
+    feed(kOpen, 30s);
+    EXPECT_TRUE(setup_.finished());
+    EXPECT_EQ(setup_.winks(), 0);
+    EXPECT_EQ(setup_.fitted({}), Settings{});
+}
+
+TEST_F(WinkSetupTest, BlinksTooQuickToCountLaterDoNotCountHere)
+{
+    feed(kOpen, 1s);
+    for (int i = 0; i < WinkSetup::kWinks; ++i)
+        blink(0.1, 80ms);
+    EXPECT_EQ(setup_.winks(), 0);
+
+    for (int i = 0; i < WinkSetup::kWinks; ++i)
+        blink(0.1, 120ms);
+    EXPECT_EQ(setup_.fitted({}).winks.shortestBlink, 100ms);
+}
+
+TEST_F(WinkSetupTest, AMissedFrameDoesNotEndARowOfBlinks)
+{
+    feed(kOpen, 1s);
+    for (int i = 0; i < WinkSetup::kWinks; ++i)
+    {
+        blink(0.1, 200ms);
+        feed(kNoFace, 40ms);
+    }
+    EXPECT_EQ(setup_.step(), WinkSetup::Step::LookDown);
+}
+
 TEST_F(WinkSetupTest, KeepsBlinksWhenTheOtherEyeNarrows)
 {
     feed(kOpen, 1s);

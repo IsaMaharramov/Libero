@@ -20,6 +20,17 @@ constexpr int kCocoaDown = 0xf701;
 constexpr int kCocoaLeft = 0xf702;
 constexpr int kCocoaRight = 0xf703;
 
+// The letters a Russian layout has on the S and R keys, as GDK key values and as the
+// characters Cocoa gives them. On Windows, platform::latinLetter knows the key itself.
+constexpr int kGtkSmallYeru = 0x6d9;
+constexpr int kGtkYeru = 0x6f9;
+constexpr int kGtkSmallKa = 0x6cb;
+constexpr int kGtkKa = 0x6eb;
+constexpr int kCocoaSmallYeru = 0x44b;
+constexpr int kCocoaYeru = 0x42b;
+constexpr int kCocoaSmallKa = 0x43a;
+constexpr int kCocoaKa = 0x41a;
+
 constexpr int kEscape = 27;
 constexpr int kReturn = 13;
 constexpr int kLineFeed = 10;
@@ -60,9 +71,17 @@ PreviewKey readKey(int code)
         return PreviewKey::Enter;
     case 's':
     case 'S':
+    case kGtkSmallYeru:
+    case kGtkYeru:
+    case kCocoaSmallYeru:
+    case kCocoaYeru:
         return PreviewKey::Settings;
     case 'r':
     case 'R':
+    case kGtkSmallKa:
+    case kGtkKa:
+    case kCocoaSmallKa:
+    case kCocoaKa:
         return PreviewKey::Record;
     case kGtkLeft:
     case kCocoaLeft:

@@ -6,8 +6,8 @@
 #include <string>
 
 // Operating system services. Everything specific to an OS lives behind this
-// header, in platform_win32.cpp, platform_linux.cpp or platform_macos.cpp, with
-// what Linux and macOS share in platform_posix.cpp.
+// header, in platform_win32.cpp and window_win32.cpp, platform_linux.cpp or
+// platform_macos.cpp, with what Linux and macOS share in platform_posix.cpp.
 namespace libero::platform
 {
 
@@ -41,6 +41,10 @@ std::string systemLanguage();
 // keyboard focus, and releases them.
 void pressKey(const KeyPress& press);
 
+// The code that cv::waitKeyEx gave, but with the Latin letter of the key where the
+// system can tell and the keyboard layout types another alphabet, such as Cyrillic.
+int latinLetter(int code);
+
 void showError(const std::string& message);
 
 // Returns false if another copy of the app already runs in this session.
@@ -57,6 +61,10 @@ void prepareWindows();
 
 // Brings the window to the front, if there is one.
 void activateWindow(const std::string& title);
+
+// Gives the keyboard to the window behind this one, if this one has it. Does nothing
+// where the system leaves that to the user.
+void passKeyboardOn(const std::string& title);
 
 // Keeps the window above other windows, or stops that.
 void keepOnTop(const std::string& title, bool onTop);

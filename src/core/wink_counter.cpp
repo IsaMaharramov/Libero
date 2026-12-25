@@ -27,13 +27,8 @@ WinkCounter::WinkCounter(WinkRules rules) : rules_(rules) {}
 
 Command WinkCounter::update(int closedEyes, Clock::time_point now)
 {
-    // Without blinks, only a wink with one eye closes the eyes.
-    const bool eyesClosed = rules_.countBlinks ? closedEyes > 0 : closedEyes == 1;
-    // A closing is a blink once both eyes are shut at the same time.
-    if (!eyesClosed && !closed_)
-        blink_ = false;
-    else if (eyesClosed && closedEyes == kBothEyes)
-        blink_ = true;
+    measure(closedEyes, now);
+    const bool eyesClosed = closedEyes > 0;
     if (eyesClosed != closed_)
     {
         if (!changeSince_)
@@ -44,7 +39,7 @@ Command WinkCounter::update(int closedEyes, Clock::time_point now)
     }
     changeSince_.reset();
 
-    if (closed_ || count_ == 0 || now - changedAt_ < rules_.gap)
+    if (closed_ || count_ == 0 || now - openedAt_ < rules_.gap)
         return Command::None;
 
     const Command command = pending();
@@ -63,7 +58,7 @@ void WinkCounter::cancel()
 {
     count_ = 0;
     closed_ = false;
-    blink_ = false;
+    closedEyes_ = 0;
     changeSince_.reset();
 }
 
@@ -94,21 +89,49 @@ Command WinkCounter::pending() const
     return Command::None;
 }
 
+// One eye often leads or lags by a frame in a blink, so a single frame with one
+// shut eye adds nothing.
+void WinkCounter::measure(int closedEyes, Clock::time_point now)
+{
+    if (closedEyes_ == 0 && !closed_)
+        alone_ = together_ = {};
+    else if (closedEyes_ == kBothEyes)
+        together_ += now - updatedAt_;
+    else if (closedEyes_ == 1 && closedEyes == 1)
+        alone_ += now - updatedAt_;
+    closedEyes_ = closedEyes;
+    updatedAt_ = now;
+}
+
 void WinkCounter::changeTo(bool closed, Clock::time_point at)
 {
-    // Opening the eyes ends a wink, unless they were shut long enough to be
-    // resting. A natural blink in between leaves the count as it was.
-    if (closed_)
-    {
-        const Clock::duration length = at - changedAt_;
-        if (length > rules_.longest)
-            count_ = 0;
-        else if (!blink_ || length >= rules_.shortestBlink)
-            ++count_;
-    }
     closed_ = closed;
-    changedAt_ = at;
     changeSince_.reset();
+    if (closed)
+    {
+        closedAt_ = at;
+        return;
+    }
+
+    // Opening the eyes ends a wink, unless they were shut long enough to be
+    // resting. A natural blink in between leaves the count as it was, and does not
+    // hold up the command where blinks never count.
+    const Clock::duration length = at - closedAt_;
+    if (length > rules_.longest)
+        count_ = 0;
+    else if (counts(length))
+        ++count_;
+    else if (!rules_.countBlinks)
+        return;
+    openedAt_ = at;
+}
+
+bool WinkCounter::counts(Clock::duration length) const
+{
+    if (rules_.countBlinks)
+        return together_ == Clock::duration::zero() || length >= rules_.shortestBlink;
+    // The other eye may squeeze shut for a part of the wink.
+    return alone_ > together_;
 }
 
 } // namespace libero

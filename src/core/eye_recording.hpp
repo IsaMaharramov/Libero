@@ -42,7 +42,14 @@ class EyeRecorder
 
     void add(const EyeRatios& ratios, Clock::time_point now);
 
+    // Closes the file. Throws std::runtime_error if not all of the recording is in
+    // it, for example because the disk is full.
+    void finish();
+
   private:
+    void throwIfFailed() const;
+
+    std::filesystem::path file_;
     std::ofstream out_;
     std::optional<Clock::time_point> start_;
 };

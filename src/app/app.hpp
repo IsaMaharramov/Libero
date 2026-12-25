@@ -7,6 +7,7 @@
 #include "core/controller.hpp"
 #include "core/eye_recording.hpp"
 #include "core/frame_rate.hpp"
+#include "core/key_press.hpp"
 #include "core/preview_key.hpp"
 #include "core/settings.hpp"
 #include "core/settings_menu.hpp"
@@ -50,7 +51,18 @@ class App
     cv::Mat onFrame(FaceTracker& tracker, cv::Mat& frame, double scale);
     // Drops the wink count and returns the preview shown while the camera is away.
     cv::Mat onCameraLost(double scale);
+    // The key the user pressed in the preview within `delayMs`.
+    PreviewKey nextKey(int delayMs);
     void execute(Command command, Clock::time_point now);
+    // The wheel scrolls the window under the mouse pointer, the Page keys the window
+    // with the keyboard focus.
+    void scroll(bool up, Clock::time_point now);
+    // Turns the wheel by `units` of a notch, or with scroll_by_page presses Page
+    // Down for a step.
+    void scrollOnItsOwn(int units, Clock::time_point now);
+    // Presses a key for the window the user works in. If the preview has the keyboard,
+    // as right after the start, it first passes that on.
+    void press(const KeyPress& key, Clock::time_point now);
     // Applies an edit of settings.yml once it can be read.
     void reloadSettings(Clock::time_point now);
     // Opens the settings window, or where there is none the settings menu. What
@@ -91,6 +103,7 @@ class App
     std::filesystem::path recordingFile_;
     Command lastCommand_ = Command::None;
     Clock::time_point lastCommandAt_{};
+    Clock::time_point keyPressedAt_{};
     std::string note_;
     Clock::time_point noteAt_{};
     cv::Size frameSize_{4, 3}; // of the last camera frame, for its shape

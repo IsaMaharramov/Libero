@@ -122,6 +122,19 @@ TEST_F(ControllerTest, LongFaceLossDropsTheCount)
     EXPECT_EQ(keepOpen(), Commands{});
 }
 
+// A head turned aside, or someone else's face, can teach the app wider eyes than
+// the user's, which then look closed until the user blinks.
+TEST_F(ControllerTest, WinksWorkAgainAfterWiderEyes)
+{
+    feed(PerEye<double>{0.48, 0.48}, 8s);
+    feed(kOpen, 3s);
+    EXPECT_EQ(controller_.eyes().closedCount(), 2);
+
+    blink(130ms);
+    wink(kLeftWink, 2);
+    EXPECT_EQ(keepOpen(), Commands{Command::ScrollDown});
+}
+
 TEST_F(ControllerTest, CancelDropsTheCount)
 {
     wink(kLeftWink);

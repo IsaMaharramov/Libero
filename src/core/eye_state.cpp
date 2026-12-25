@@ -4,25 +4,24 @@
 #include <chrono>
 #include <cstddef>
 #include <utility>
-#include <vector>
 
 namespace libero
 {
 namespace
 {
 
-// The baseline is the median of the open frames from the last ten seconds, so it
-// follows the same stretch of time at any frame rate. It needs thirty frames to be
-// trusted, so a face that was away for longer than the window calibrates again.
-constexpr std::size_t kCalibrationFrames = 30;
-constexpr auto kBaselineWindow = std::chrono::seconds(10);
+// Whoever is back after a longer absence may be someone else.
+constexpr auto kLongestAbsence = std::chrono::seconds(10);
 
-double median(std::vector<double> values)
-{
-    const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
-    std::nth_element(values.begin(), middle, values.end());
-    return *middle;
-}
+// A blink lowers the eye aspect ratio by more than this, and jitter by less or
+// for a shorter time. An eye that stays lower for longer has not blinked.
+constexpr double kBlinkDepth = 0.04;
+constexpr auto kShortestBlink = std::chrono::milliseconds(90);
+constexpr auto kLongestBlink = std::chrono::seconds(1);
+
+// An eye below this share of the close ratio is shut. Squeezing it looks like a
+// blink, but if that made it an open eye, jitter would soon look like winks.
+constexpr double kShut = 0.7;
 
 } // namespace
 
@@ -30,39 +29,48 @@ EyeState::EyeState(EyeThresholds thresholds) : thresholds_(thresholds) {}
 
 bool EyeState::update(double ear, Clock::time_point now)
 {
+    if (now - seenAt_ > kLongestAbsence)
+        *this = EyeState(thresholds_);
+    seenAt_ = now;
     ear_ = ear;
-    if (!calibrated())
+
+    const bool wasClosed = closed_;
+    const double ratio = wasClosed ? thresholds_.openRatio : thresholds_.closeRatio;
+    closed_ = calibrated() && ear < baseline() * ratio;
+    if (!closed_)
     {
-        learn(ear, now);
+        openLevel_.learn(ear, now);
         return false;
     }
-
-    const double ratio = closed_ ? thresholds_.openRatio : thresholds_.closeRatio;
-    closed_ = ear < baseline_ * ratio;
-    if (!closed_)
-        learn(ear, now);
+    if (!wasClosed)
+    {
+        closedLevel_ = {};
+        dipSince_.reset();
+    }
+    if (blinked(ear, now) && closedLevel_.value() > baseline() * thresholds_.closeRatio * kShut)
+    {
+        openLevel_ = closedLevel_;
+        closed_ = false;
+    }
     return closed_;
 }
 
-bool EyeState::calibrated() const
+bool EyeState::blinked(double ear, Clock::time_point now)
 {
-    return openSamples_.size() >= kCalibrationFrames;
+    const bool lower = closedLevel_.ready() && ear < closedLevel_.value() - kBlinkDepth;
+    closedLevel_.learn(ear, now);
+    if (lower)
+    {
+        dipSince_ = dipSince_.value_or(now);
+        return false;
+    }
+    const auto start = std::exchange(dipSince_, std::nullopt);
+    return start && now - *start >= kShortestBlink && now - *start <= kLongestBlink;
 }
 
 double EyeState::openness() const
 {
-    return calibrated() && baseline_ > 0.0 ? ear_ / baseline_ : 0.0;
-}
-
-void EyeState::learn(double ear, Clock::time_point now)
-{
-    openSamples_.push_back({now, ear});
-    while (now - openSamples_.front().at > kBaselineWindow)
-        openSamples_.pop_front();
-
-    std::vector<double> ears(openSamples_.size());
-    std::ranges::transform(openSamples_, ears.begin(), &Sample::ear);
-    baseline_ = median(std::move(ears));
+    return calibrated() && baseline() > 0.0 ? ear_ / baseline() : 0.0;
 }
 
 EyePair::EyePair(EyeThresholds thresholds) : eyes_{EyeState(thresholds), EyeState(thresholds)} {}

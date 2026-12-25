@@ -57,6 +57,16 @@ void activateWindow(const std::string&)
     std::cerr << "LiberoScroller is already running.\n";
 }
 
+// GTK and Cocoa report the letter itself, which readKey knows.
+int latinLetter(int code)
+{
+    return code;
+}
+
+// Not every desktop lets an app give the keyboard to another window, so the preview
+// asks the user to click it.
+void passKeyboardOn(const std::string&) {}
+
 // The window keeps the toolkit's icon.
 void setWindowIcon(const std::string&) {}
 

@@ -78,6 +78,49 @@ TEST_F(EyeStateTest, ClosedFramesDoNotLowerBaseline)
     EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
 }
 
+TEST_F(EyeStateTest, ABlinkTellsAnEyeThatLooksNarrowerFromAShutOne)
+{
+    calibrate(0.30);
+    feed(0.18, 4s);
+    EXPECT_TRUE(eye_.closed());
+
+    feed(0.05, 130ms);
+    EXPECT_FALSE(update(0.18));
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.18);
+    EXPECT_TRUE(update(0.10));
+}
+
+TEST_F(EyeStateTest, JitterOfAShutEyeIsNoBlink)
+{
+    calibrate(0.30);
+    for (int i = 0; i < 300; ++i)
+    {
+        update(0.10);
+        update(0.13);
+        update(0.04);
+    }
+    EXPECT_TRUE(eye_.closed());
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
+}
+
+TEST_F(EyeStateTest, AShutEyeStaysClosedWhenSqueezed)
+{
+    calibrate(0.30);
+    feed(0.12, 4s);
+    feed(0.05, 200ms);
+    EXPECT_TRUE(update(0.12));
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
+}
+
+TEST_F(EyeStateTest, FallingAsleepIsNoBlink)
+{
+    calibrate(0.30);
+    feed(0.18, 6s);
+    feed(0.05, 2s);
+    EXPECT_TRUE(update(0.18));
+    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.30);
+}
+
 TEST_F(EyeStateTest, MeasuresOpennessAgainstTheBaseline)
 {
     update(0.30);
@@ -90,13 +133,18 @@ TEST_F(EyeStateTest, MeasuresOpennessAgainstTheBaseline)
 
 TEST_F(EyeStateTest, CalibratesAgainAfterALongAbsence)
 {
-    calibrate(0.30);
-    now_ += 30s;
-    EXPECT_FALSE(update(0.25));
-    EXPECT_FALSE(eye_.calibrated());
+    for (const double back : {0.25, 0.15})
+    {
+        calibrate(0.30);
+        now_ += 30s;
+        EXPECT_FALSE(update(back));
+        EXPECT_FALSE(eye_.calibrated());
 
-    calibrate(0.25);
-    EXPECT_DOUBLE_EQ(eye_.baseline(), 0.25);
+        calibrate(back);
+        EXPECT_DOUBLE_EQ(eye_.baseline(), back);
+        now_ += 30s;
+        update(0.30);
+    }
 }
 
 TEST(EyeStateWindowTest, CoversTenSecondsAtAnyFrameRate)

@@ -9,7 +9,6 @@
 #include <mach-o/dyld.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
@@ -22,13 +21,6 @@ namespace
 
 // As Info.plist.in names the app.
 constexpr std::string_view kBundleId = "io.github.isamaharramov.liberoscroller";
-
-// The letters and digits of an ANSI keyboard in the order of their key codes in
-// Carbon's Events.h, kVK_ANSI_A to kVK_ANSI_Period. Codes 10 and 36 are other keys.
-constexpr std::string_view kCharacterKeys = "asdfhgzxcv bqweryt123465=97-80]ou[ip lj'k;\\,/nm.";
-// kVK_F1 to kVK_F12.
-constexpr std::array<CGKeyCode, 12> kFunctionKeys{0x7A, 0x78, 0x63, 0x76, 0x60, 0x61,
-                                                  0x62, 0x64, 0x65, 0x6D, 0x67, 0x6F};
 
 // A notch scrolls one line. Smooth turns go in pixels, this many per notch,
 // about a line in a browser.
@@ -44,49 +36,6 @@ void post(CGEventRef event)
         return;
     CGEventPost(kCGHIDEventTap, event);
     CFRelease(event);
-}
-
-CGKeyCode keyCode(const KeyPress& press)
-{
-    using Key = KeyPress::Key;
-    switch (press.key)
-    {
-    case Key::Character:
-        return static_cast<CGKeyCode>(kCharacterKeys.find(press.character));
-    case Key::Function:
-        return kFunctionKeys[static_cast<std::size_t>(press.function - 1)];
-    case Key::Space:
-        return 0x31;
-    case Key::Enter:
-        return 0x24;
-    case Key::Tab:
-        return 0x30;
-    case Key::Escape:
-        return 0x35;
-    case Key::Backspace:
-        return 0x33; // kVK_Delete, which deletes backwards
-    case Key::Delete:
-        return 0x75; // kVK_ForwardDelete
-    case Key::Insert:
-        return 0x72; // kVK_Help, where Mac keyboards had Insert
-    case Key::Home:
-        return 0x73;
-    case Key::End:
-        return 0x77;
-    case Key::PageUp:
-        return 0x74;
-    case Key::PageDown:
-        return 0x79;
-    case Key::Left:
-        return 0x7B;
-    case Key::Right:
-        return 0x7C;
-    case Key::Up:
-        return 0x7E;
-    case Key::Down:
-        return 0x7D;
-    }
-    return 0;
 }
 
 CGEventFlags heldKeys(const KeyPress& press)
@@ -132,8 +81,6 @@ std::filesystem::path settingsFile()
     return file;
 }
 
-// An app opened from Finder has no terminal to print to, so the message shows in
-// an alert.
 // The first of the languages chosen in System Settings, such as "fr-FR". Apps
 // started from Finder have no LANG to tell.
 std::string systemLanguage()
@@ -151,6 +98,8 @@ std::string systemLanguage()
     return code;
 }
 
+// An app opened from Finder has no terminal to print to, so the message shows in
+// an alert.
 void showError(const std::string& message)
 {
     const CFStringRef text =
@@ -210,7 +159,7 @@ void turnWheel(int delta)
 // The held keys go with the key as flags of its events, as apps read them.
 void pressKey(const KeyPress& press)
 {
-    const CGKeyCode code = keyCode(press);
+    const auto code = static_cast<CGKeyCode>(keyCode(press));
     for (const bool pressed : {true, false})
     {
         const CGEventRef event = CGEventCreateKeyboardEvent(nullptr, code, pressed);

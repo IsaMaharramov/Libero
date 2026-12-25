@@ -58,6 +58,7 @@ constexpr std::array kTexts{
     Translation{"Settings updated", "Ayarlar güncellendi"},
     Translation{"Recording the eyes. Press R to stop.", "Gözler kaydediliyor. Durdurmak için R'ye basın."},
     Translation{"Saved {} next to settings.yml", "{} settings.yml dosyasının yanına kaydedildi"},
+    Translation{"Click the window that should get the keys", "Tuşların gideceği pencereye tıklayın"},
     Translation{"Setup done, settings saved", "Kurulum bitti, ayarlar kaydedildi"},
     Translation{"Setup saw no winks. Press S to run it again",
                 "Kurulum göz kırpma görmedi. Yeniden başlatmak için S'ye basın"},

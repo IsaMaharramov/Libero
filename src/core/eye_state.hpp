@@ -1,10 +1,11 @@
 #pragma once
 
 #include "core/clock.hpp"
+#include "core/eye_level.hpp"
 #include "core/landmarks.hpp"
 
 #include <cstddef>
-#include <deque>
+#include <optional>
 
 namespace libero
 {
@@ -18,8 +19,12 @@ struct EyeThresholds
 };
 
 // Decides whether one eye is closed by comparing its eye aspect ratio with the
-// user's own open-eye value: the median of recent open frames. Separate close and
+// user's own open-eye value, learned from recent open frames. Separate close and
 // open ratios stop landmark jitter from flipping the state back and forth.
+//
+// That value can stop fitting at once, for example when the user leans back or
+// turns to the camera again, and then an open eye reads as closed. It gives itself
+// away by blinking, which a shut eye cannot do, and is measured afresh.
 class EyeState
 {
   public:
@@ -30,26 +35,23 @@ class EyeState
     // Applies from the next update on. The learned baseline stays.
     void setThresholds(EyeThresholds thresholds) { thresholds_ = thresholds; }
 
-    bool calibrated() const;
+    bool calibrated() const { return openLevel_.ready(); }
     bool closed() const { return closed_; }
-    double baseline() const { return baseline_; }
+    double baseline() const { return openLevel_.value(); }
     // The last measurement as a share of the baseline: about 1 while the eye is
     // open and near 0 when it is shut. 0 until calibrated.
     double openness() const;
     const EyeThresholds& thresholds() const { return thresholds_; }
 
   private:
-    struct Sample
-    {
-        Clock::time_point at;
-        double ear = 0;
-    };
-
-    void learn(double ear, Clock::time_point now);
+    // Whether the closed eye has just closed further and opened again, as in a blink.
+    bool blinked(double ear, Clock::time_point now);
 
     EyeThresholds thresholds_;
-    std::deque<Sample> openSamples_;
-    double baseline_ = 0.0;
+    EyeLevel openLevel_;   // learned while the eye is open
+    EyeLevel closedLevel_; // learned since it closed
+    std::optional<Clock::time_point> dipSince_;
+    Clock::time_point seenAt_{};
     double ear_ = 0.0;
     bool closed_ = false;
 };

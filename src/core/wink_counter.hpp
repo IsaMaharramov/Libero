@@ -88,17 +88,26 @@ class WinkCounter
     const WinkRules& rules() const { return rules_; }
 
   private:
+    void measure(int closedEyes, Clock::time_point now);
     void changeTo(bool closed, Clock::time_point at);
+    // Whether a closing of this length was meant, unlike a natural blink.
+    bool counts(Clock::duration length) const;
 
     WinkRules rules_;
     int count_ = 0;
     bool paused_ = false;
     bool autoScrolling_ = false;
+    // The eyes are closed from the first one shutting until both are open.
     bool closed_ = false;
-    // Whether both eyes were shut at the same time since they were last open.
-    bool blink_ = false;
-    Clock::time_point changedAt_{};
+    Clock::time_point closedAt_{};
+    Clock::time_point openedAt_{};
     std::optional<Clock::time_point> changeSince_;
+    // How long one eye alone and both eyes were shut since they were last open.
+    Clock::duration alone_{};
+    Clock::duration together_{};
+    // The last frame.
+    int closedEyes_ = 0;
+    Clock::time_point updatedAt_{};
 };
 
 } // namespace libero

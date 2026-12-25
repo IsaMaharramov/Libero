@@ -87,10 +87,10 @@ EyeRecording readRecording(const std::filesystem::path& file)
     return recording;
 }
 
-EyeRecorder::EyeRecorder(const std::filesystem::path& file, const Settings& settings) : out_(file)
+EyeRecorder::EyeRecorder(const std::filesystem::path& file, const Settings& settings)
+    : file_(file), out_(file)
 {
-    if (!out_)
-        throw std::runtime_error("Cannot write " + file.string());
+    throwIfFailed();
     out_ << "# The eyes LiberoScroller saw, recorded with R in the preview. Each line\n"
          << "# below the settings is a camera frame: the milliseconds since the start and\n"
          << "# the eye aspect ratio of the eye on the left of the image and the one on the\n"
@@ -115,6 +115,19 @@ void EyeRecorder::add(const EyeRatios& ratios, Clock::time_point now)
         out_ << std::format("{},{:.4f},{:.4f}\n", since, (*ratios)[0], (*ratios)[1]);
     else
         out_ << since << ",,\n";
+}
+
+// A stream that failed to write stays failed, and closing it writes the rest.
+void EyeRecorder::finish()
+{
+    out_.close();
+    throwIfFailed();
+}
+
+void EyeRecorder::throwIfFailed() const
+{
+    if (!out_)
+        throw std::runtime_error("Cannot write " + file_.string());
 }
 
 } // namespace libero

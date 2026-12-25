@@ -118,6 +118,7 @@ TEST_F(WinkCounterTest, PauseEndsScrollingOnItsOwn)
     EXPECT_FALSE(counter_.autoScrolling());
 }
 
+// Six belongs to a key rule, which has no keys until the user sets some.
 TEST_F(WinkCounterTest, TooManyWinksDoNothing)
 {
     wink(6);
@@ -215,6 +216,47 @@ TEST_F(WinkCounterTest, WithoutBlinksOnlyWinksCount)
     EXPECT_EQ(keepOpen(), Commands{Command::ScrollDown});
 }
 
+TEST_F(WinkCounterTest, AWinkTheOtherEyeJoinsForAMomentStaysOne)
+{
+    for (const auto together : {33ms, 70ms, 150ms})
+    {
+        counter_ = WinkCounter({.countBlinks = false});
+        for (int i = 0; i < 2; ++i)
+        {
+            feed(kWink, 100ms);
+            feed(kBlink, together);
+            feed(kWink, 100ms);
+            feed(kOpen, 250ms);
+        }
+        EXPECT_EQ(keepOpen(), Commands{Command::ScrollDown}) << together.count() << " ms";
+    }
+}
+
+TEST_F(WinkCounterTest, ABlinkWithOneEyeAheadIsNoWink)
+{
+    counter_ = WinkCounter({.countBlinks = false});
+    for (const auto together : {33ms, 150ms})
+    {
+        for (int i = 0; i < 2; ++i)
+        {
+            feed(kWink, 33ms);
+            feed(kBlink, together);
+            feed(kWink, 33ms);
+            feed(kOpen, 250ms);
+        }
+        EXPECT_EQ(counter_.count(), 0);
+    }
+}
+
+TEST_F(WinkCounterTest, BlinksThatNeverCountDoNotHoldUpACommand)
+{
+    counter_ = WinkCounter({.countBlinks = false});
+    wink(2);
+    feed(kOpen, 200ms);
+    feed(kBlink, 150ms);
+    EXPECT_EQ(feed(kOpen, 250ms), Commands{Command::ScrollDown});
+}
+
 TEST_F(WinkCounterTest, CancelDropsTheCount)
 {
     wink(2);
@@ -231,12 +273,6 @@ TEST_F(WinkCounterTest, KeyRulesPressTheirKeys)
     EXPECT_EQ(keepOpen(), Commands{Command::PressKey2});
     EXPECT_EQ(keyRuleOf(Command::PressKey2), 1u);
     EXPECT_EQ(keyRuleOf(Command::ScrollDown), std::nullopt);
-}
-
-TEST_F(WinkCounterTest, KeyRulesWithoutKeysDoNothing)
-{
-    wink(6);
-    EXPECT_EQ(keepOpen(), Commands{});
 }
 
 TEST_F(WinkCounterTest, KeyRulesWorkWhileAutoScrollingButNotPaused)

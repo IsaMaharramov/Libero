@@ -2,6 +2,7 @@ add_library(libero_core STATIC
     core/auto_scroll.cpp
     core/controller.cpp
     core/eye_aspect_ratio.cpp
+    core/eye_level.cpp
     core/eye_recording.cpp
     core/eye_state.cpp
     core/face_search.cpp
@@ -30,6 +31,7 @@ target_link_libraries(libero_core
 add_executable(liberoscroller
     app/main.cpp
     app/app.cpp
+    app/app_commands.cpp
     app/app_settings.cpp
     app/camera.cpp
     app/face_tracker.cpp
@@ -57,6 +59,7 @@ if(WIN32)
         platform/platform_win32.cpp
         platform/settings_dialog_win32.cpp
         platform/settings_fields_win32.cpp
+        platform/window_win32.cpp
         platform/settings_dialog.rc
         platform/liberoscroller.manifest
         "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
@@ -66,15 +69,20 @@ if(WIN32)
     set_target_properties(liberoscroller PROPERTIES WIN32_EXECUTABLE ON)
     target_link_options(liberoscroller PRIVATE /ENTRY:mainCRTStartup)
     target_compile_definitions(liberoscroller PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(liberoscroller PRIVATE user32 advapi32 shell32 ole32)
+    target_link_libraries(liberoscroller PRIVATE user32 advapi32 dwmapi shell32 ole32)
 elseif(APPLE)
     target_sources(liberoscroller PRIVATE
         platform/autostart.cpp
+        platform/key_codes_macos.cpp
         platform/platform_macos.cpp
         platform/platform_posix.cpp
         platform/liberoscroller.icns
     )
-    target_link_libraries(liberoscroller PRIVATE "-framework ApplicationServices" "-framework CoreFoundation")
+    target_link_libraries(liberoscroller PRIVATE
+        "-framework ApplicationServices"
+        "-framework Carbon"
+        "-framework CoreFoundation"
+    )
     # An app bundle, which gives the app its name and icon, and the reason it asks
     # for the camera.
     set_target_properties(liberoscroller PROPERTIES
@@ -88,12 +96,14 @@ elseif(APPLE)
 else()
     target_sources(liberoscroller PRIVATE
         platform/autostart.cpp
+        platform/key_codes_linux.cpp
         platform/platform_linux.cpp
         platform/platform_posix.cpp
     )
-    # The desktop's GTK, which OpenCV shows its windows with, keeps the preview on top.
+    # The desktop's GTK, which OpenCV shows its windows with, keeps the preview on top,
+    # shows errors and finds the keys of letters, with X11 telling the layout in use.
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+    pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0 x11)
     target_link_libraries(liberoscroller PRIVATE PkgConfig::GTK3)
 endif()
 

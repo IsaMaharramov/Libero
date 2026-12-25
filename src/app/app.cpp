@@ -4,7 +4,6 @@
 #include "app/preview.hpp"
 #include "app/preview_text.hpp"
 #include "core/eye_aspect_ratio.hpp"
-#include "core/key_press.hpp"
 #include "core/language.hpp"
 #include "platform/platform.hpp"
 
@@ -28,6 +27,8 @@ namespace
 constexpr auto kCommandShownFor = std::chrono::milliseconds(1500);
 // How long it shows a note, such as that new settings apply.
 constexpr auto kNoteShownFor = std::chrono::seconds(3);
+// How soon a key that a wink presses arrives in the preview, if that has the keyboard.
+constexpr auto kOwnKeyTime = std::chrono::milliseconds(500);
 // With no camera there is nothing to track, so the loop only keeps the window alive.
 constexpr int kIdleDelayMs = 100;
 
@@ -46,26 +47,6 @@ EyeRatios measureEyes(const std::optional<Landmarks>& landmarks)
     if (!landmarks)
         return std::nullopt;
     return eyeAspectRatios(*landmarks);
-}
-
-// The wheel scrolls the window under the mouse pointer, the Page keys the window
-// with the keyboard focus.
-void scroll(bool up, const Settings& settings)
-{
-    if (settings.scrollByPage)
-        platform::pressKey({.key = up ? KeyPress::Key::PageUp : KeyPress::Key::PageDown});
-    else
-        platform::scrollWheel(up ? settings.scrollNotches : -settings.scrollNotches);
-}
-
-// Scrolling on its own turns the wheel by `units` of a notch, or with
-// scroll_by_page presses Page Down for a step.
-void scrollOnItsOwn(int units, const Settings& settings)
-{
-    if (settings.scrollByPage)
-        platform::pressKey({.key = KeyPress::Key::PageDown});
-    else
-        platform::turnWheel(-units);
 }
 
 } // namespace
@@ -103,7 +84,7 @@ void App::run()
         reloadSettings(Clock::now());
         const bool live = camera_.read(frame);
         cv::imshow(kAppName, nextPreview(live, frame));
-        const PreviewKey key = readKey(cv::waitKeyEx(live ? 1 : kIdleDelayMs));
+        const PreviewKey key = nextKey(live ? 1 : kIdleDelayMs);
         if (windowClosed() || (key == PreviewKey::Escape && !menu_))
             break;
         if (menu_)
@@ -116,6 +97,19 @@ void App::run()
     // The app waits for face models still loading before it ends, so the window
     // goes first rather than freezing until then.
     cv::destroyAllWindows();
+}
+
+PreviewKey App::nextKey(int delayMs)
+{
+    const int code = platform::latinLetter(cv::waitKeyEx(delayMs));
+    const auto now = Clock::now();
+    if (code >= 0 && now - keyPressedAt_ < kOwnKeyTime)
+    {
+        // Otherwise a wink for Escape would close the app.
+        showNote(tr("Click the window that should get the keys"), now);
+        return PreviewKey::None;
+    }
+    return readKey(code);
 }
 
 cv::Mat App::nextPreview(bool live, cv::Mat& frame)
@@ -150,7 +144,7 @@ cv::Mat App::onFrame(FaceTracker& tracker, cv::Mat& frame, double scale)
         recorder_->add(ratios, now);
     execute(controller_.update(ratios, now), now);
     if (const int units = controller_.autoScrollMove(); units > 0)
-        scrollOnItsOwn(units, settings_);
+        scrollOnItsOwn(units, now);
     if (const auto setup = controller_.takeFinishedSetup())
         finishSetup(*setup, now);
 
@@ -180,21 +174,6 @@ cv::Mat App::onCameraLost(double scale)
                          settings_.compactPreview);
 }
 
-void App::execute(Command command, Clock::time_point now)
-{
-    if (command == Command::None)
-        return;
-    lastCommand_ = command;
-    lastCommandAt_ = now;
-    if (command == Command::ScrollDown || command == Command::ScrollUp)
-        scroll(command == Command::ScrollUp, settings_);
-    else if (const auto rule = keyRuleOf(command))
-    {
-        if (const auto press = parseKeyPress(settings_.winks.keyRules[*rule].keys))
-            platform::pressKey(*press);
-    }
-}
-
 void App::showNote(std::string text, Clock::time_point now)
 {
     note_ = std::move(text);
@@ -203,21 +182,22 @@ void App::showNote(std::string text, Clock::time_point now)
 
 void App::toggleRecording(Clock::time_point now)
 {
-    if (recorder_)
-    {
-        recorder_.reset();
-        showNote(trFormat("Saved {} next to settings.yml", recordingFile_.filename().string()), now);
-        return;
-    }
     try
     {
-        recorder_.emplace(recordingFile_, settings_);
-        showNote(tr("Recording the eyes. Press R to stop."), now);
+        if (!recorder_)
+        {
+            recorder_.emplace(recordingFile_, settings_);
+            showNote(tr("Recording the eyes. Press R to stop."), now);
+            return;
+        }
+        recorder_->finish();
+        showNote(trFormat("Saved {} next to settings.yml", recordingFile_.filename().string()), now);
     }
     catch (const std::runtime_error& error)
     {
         showNote(error.what(), now);
     }
+    recorder_.reset();
 }
 
 cv::Size App::imageSize() const

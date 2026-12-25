@@ -32,6 +32,15 @@ TEST(KeysTest, TheRightArrowIsNoS)
     EXPECT_EQ(readKey(0xf703), PreviewKey::Right);
 }
 
+// The keys labelled S and R type ы and к on a Russian layout.
+TEST(KeysTest, ReadsTheLettersOfARussianLayout)
+{
+    for (const int yeru : {0x6d9, 0x6f9 | kNumLock, 0x44b, 0x42b})
+        EXPECT_EQ(readKey(yeru), PreviewKey::Settings);
+    for (const int ka : {0x6cb, 0x6eb | kNumLock, 0x43a, 0x41a})
+        EXPECT_EQ(readKey(ka), PreviewKey::Record);
+}
+
 TEST(KeysTest, OtherKeysAndNoKeyMeanNothing)
 {
     EXPECT_EQ(readKey(-1), PreviewKey::None);

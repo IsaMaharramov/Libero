@@ -15,12 +15,13 @@ using std::chrono::milliseconds;
 
 // Loose limits find a wink however far it closes the eyes: closing starts below
 // the first openness and ends above the second. A dip that stays above the
-// third is the eyes narrowing, not a wink.
+// third is the eyes narrowing, not a wink. One that takes the other eye below the
+// first as well may be a natural blink.
 constexpr double kClosing = 0.8;
 constexpr double kOpening = 0.9;
 constexpr double kDeepestTwitch = 0.7;
 // Longer closings are the user resting their eyes, and longer gaps a pause
-// between tries.
+// between tries, which also ends a row of blinks.
 constexpr Clock::duration kLongestWink = std::chrono::seconds(2);
 constexpr Clock::duration kLongestGap = std::chrono::seconds(2);
 // Time counts only while a face is in view, so the setup waits for a user who
@@ -43,6 +44,7 @@ constexpr milliseconds kShortestLongestWink{1000};
 constexpr milliseconds kLongestLongestWink{3000};
 // A blink counts once it lasts half as long as the quickest blink of the setup,
 // which leaves room for quicker ones later and still drops most natural blinks.
+constexpr milliseconds kShortestShortestBlink{100};
 constexpr milliseconds kLongestShortestBlink{300};
 
 double hundredths(double value)
@@ -73,11 +75,6 @@ double WinkSetup::Wink::lowest() const
     return std::ranges::min(trace, {}, &Sample::openness).openness;
 }
 
-Clock::duration WinkSetup::Wink::length() const
-{
-    return trace.back().at - trace.front().at;
-}
-
 // From the first sample below the close ratio to the next above the open ratio.
 Clock::duration WinkSetup::Wink::counted(const EyeThresholds& eyes) const
 {
@@ -102,7 +99,7 @@ void WinkSetup::update(const std::optional<PerEye<double>>& openness, Clock::tim
     {
         // Part of a wink is no measure of it.
         dip_.clear();
-        lastWinkEnd_.reset();
+        faceLostAt_ = now;
     }
     else if (step_ == Step::Winks)
         watchWinks(*openness, now);
@@ -114,13 +111,17 @@ void WinkSetup::update(const std::optional<PerEye<double>>& openness, Clock::tim
 void WinkSetup::watchWinks(const PerEye<double>& openness, Clock::time_point now)
 {
     const double lower = std::ranges::min(openness);
-    if (dip_.empty() && lower >= kClosing)
-    {
-        openSamples_.push_back(lower);
-        return;
-    }
     if (dip_.empty())
+    {
+        if (!blinks_.empty() && now - blinks_.back().end() > kLongestGap)
+            blinks_.clear();
+        if (lower >= kClosing)
+        {
+            openSamples_.push_back(lower);
+            return;
+        }
         dipLowest_ = openness;
+    }
     for (std::size_t eye = 0; eye < kEyeCount; ++eye)
         dipLowest_[eye] = std::min(dipLowest_[eye], openness[eye]);
     dip_.push_back({now, lower});
@@ -130,22 +131,38 @@ void WinkSetup::watchWinks(const PerEye<double>& openness, Clock::time_point now
 
 void WinkSetup::endDip()
 {
-    const Clock::time_point start = dip_.front().at;
-    const Clock::time_point end = dip_.back().at;
-    if (std::ranges::min(dipLowest_) < kDeepestTwitch && end - start <= kLongestWink)
-    {
-        const Clock::duration gap = lastWinkEnd_ ? start - *lastWinkEnd_ : Clock::duration::zero();
-        winks_.push_back({std::move(dip_), std::ranges::max(dipLowest_),
-                          gap <= kLongestGap ? gap : Clock::duration::zero()});
-        lastWinkEnd_ = end;
-    }
-    dip_.clear();
+    Wink wink{std::exchange(dip_, {}), std::ranges::max(dipLowest_), {}};
+    if (wink.lowest() >= kDeepestTwitch || wink.length() > kLongestWink)
+        return;
+    const bool blink = wink.otherLowest < kClosing;
+    if (blink && wink.counted(EyeThresholds{}) < kShortestShortestBlink)
+        return;
+    std::vector<Wink>& winks = blink ? blinks_ : winks_;
+    wink.gap = gapSince(winks, wink.trace.front().at);
+    winks.push_back(std::move(wink));
+}
+
+Clock::duration WinkSetup::gapSince(const std::vector<Wink>& winks, Clock::time_point start) const
+{
+    if (winks.empty() || faceLostAt_ > winks.back().end())
+        return Clock::duration::zero();
+    const Clock::duration gap = start - winks.back().end();
+    return gap <= kLongestGap ? gap : Clock::duration::zero();
+}
+
+int WinkSetup::winks() const
+{
+    return static_cast<int>(std::max(winks_.size(), blinks_.size()));
 }
 
 void WinkSetup::advance()
 {
     if (step_ == Step::Winks && (winks() >= kWinks || waited_ >= kTimeLimit))
     {
+        // Fewer blinks in a row are no sign that the user blinks on purpose.
+        if (blinks_.size() >= kWinks)
+            winks_ = std::move(blinks_);
+        blinks_.clear();
         // Without a wink there is nothing to tell looking down apart from.
         step_ = winks_.empty() ? Step::Done : Step::LookDown;
         waited_ = {};
@@ -197,13 +214,14 @@ Settings WinkSetup::fitted(Settings settings) const
     return settings;
 }
 
-// Blinks stay counted unless the other eye stayed well open in every wink, so
-// that it cannot close in a later wink and split it in two. A wink that shut the
-// other eye too is a blink, which is counted only once it lasts long enough.
+// Blinks are left out if the other eye stayed well open in every wink. Otherwise it
+// may shut in a later wink too, which makes that a blink. A blink is counted only
+// once it lasts long enough.
 void WinkSetup::fitBlinks(WinkRules& winks, const EyeThresholds& eyes) const
 {
+    const double wellOpen = std::min(eyes.openRatio, kClosing);
     winks.countBlinks =
-        std::ranges::any_of(winks_, [&](const Wink& w) { return w.otherLowest < eyes.openRatio; });
+        std::ranges::any_of(winks_, [&](const Wink& wink) { return wink.otherLowest < wellOpen; });
 
     std::optional<Clock::duration> quickest;
     for (const Wink& wink : winks_)
@@ -212,7 +230,7 @@ void WinkSetup::fitBlinks(WinkRules& winks, const EyeThresholds& eyes) const
             quickest = std::min(quickest.value_or(Clock::duration::max()), wink.counted(eyes));
     }
     if (quickest)
-        winks.shortestBlink = fiftieths(*quickest / 2, milliseconds(0), kLongestShortestBlink);
+        winks.shortestBlink = fiftieths(*quickest / 2, kShortestShortestBlink, kLongestShortestBlink);
 }
 
 } // namespace libero
